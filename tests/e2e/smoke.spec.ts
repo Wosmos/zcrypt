@@ -1,4 +1,12 @@
-import { test, expect, request, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import {
+  test,
+  expect,
+  request,
+  type Browser,
+  type BrowserContext,
+  type ConsoleMessage,
+  type Page,
+} from "@playwright/test";
 import { execFileSync } from "child_process";
 import { createHash, randomBytes } from "crypto";
 import fs from "fs";
@@ -131,6 +139,7 @@ test.describe.configure({ mode: "serial" });
 test.describe("Smoke: vault, sharing, tools, session", () => {
   let page: Page;
   let email: string;
+  const cspViolations: string[] = [];
 
   test.beforeAll(async ({ browser }) => {
     const probe = await request.newContext();
@@ -144,6 +153,12 @@ test.describe("Smoke: vault, sharing, tools, session", () => {
     const context = await browser.newContext({ acceptDownloads: true });
     await context.addInitScript(() => localStorage.setItem("zcrypt-remember-device", "1"));
     page = await context.newPage();
+    const recordCsp = (msg: ConsoleMessage) => {
+      if (msg.type() === "error" && msg.text().includes("Content Security Policy")) {
+        cspViolations.push(msg.text().slice(0, 300));
+      }
+    };
+    page.on("console", recordCsp);
     email = testEmail("smoke");
   });
 
@@ -479,6 +494,21 @@ test.describe("Smoke: vault, sharing, tools, session", () => {
     } finally {
       await ctx.close();
     }
+  });
+
+  // The compression module fetches its embedded wasm from a data: URL, on the
+  // page and in the crypto workers. A worker's violations never reach the
+  // page's console, so the fetch is tried here under the same policy.
+  test("the security policy lets the compression module load, and the pages above broke no rule", async () => {
+    await page.goto("/dashboard");
+    const outcome = await page.evaluate(() =>
+      fetch("data:application/octet-stream;base64,AAAA").then(
+        () => "loaded",
+        (err: unknown) => String(err),
+      ),
+    );
+    expect(outcome).toBe("loaded");
+    expect(cspViolations).toEqual([]);
   });
 
   test("logout stays logged out", async () => {
