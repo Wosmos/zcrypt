@@ -1486,6 +1486,8 @@ export interface AdminBugReport {
   status: BugReportStatus;
   kind: FeedbackKind;
   contact_email: string;
+  admin_reply: string;
+  replied_at: string | null;
   created_at: string;
 }
 
@@ -1505,6 +1507,39 @@ export function adminUpdateBugReport(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ status }),
   });
+}
+
+/** Stores the reply and tells the reporter: in the app, and by email when one is on file. */
+export function adminReplyBugReport(
+  id: string,
+  reply: string,
+): Promise<{ id: string; in_app: boolean; emailed: boolean }> {
+  return request(`/api/admin/bug-reports/${id}/reply`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ reply }),
+  });
+}
+
+/** A report of the signed-in user's that the team answered. */
+export interface BugReply {
+  id: string;
+  kind: FeedbackKind;
+  description: string;
+  reply: string;
+  status: BugReportStatus;
+  seen: boolean;
+  created_at: string;
+  replied_at: string;
+}
+
+export async function listBugReplies(): Promise<BugReply[]> {
+  const res = await request<{ replies: BugReply[] | null }>("/api/feedback/replies");
+  return res.replies ?? [];
+}
+
+export function markBugRepliesSeen(): Promise<{ success: boolean }> {
+  return request("/api/feedback/replies/seen", { method: "POST" });
 }
 
 export async function adminGetBugReportScreenshot(id: string): Promise<Blob> {

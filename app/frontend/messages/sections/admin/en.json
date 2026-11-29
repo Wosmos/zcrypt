@@ -152,7 +152,19 @@
       "markAs": "Mark as {status}",
       "openUser": "Open reporter",
       "search": "Search reports",
-      "view": "View report"
+      "view": "View report",
+      "replyLabel": "Reply to the reporter",
+      "replyAgain": "Send a new reply",
+      "replyPlaceholder": "Write what you found or what they should do next",
+      "replyHint": "They see it in the app, and by email when we have one.",
+      "replyNoReach": "This reporter left no account or email, so the reply is only saved here.",
+      "replySend": "Send reply",
+      "replySentBoth": "Reply sent in the app and by email",
+      "replySentApp": "Reply sent in the app",
+      "replySentEmail": "Reply sent by email",
+      "replySaved": "Reply saved",
+      "replyFailed": "Could not send the reply",
+      "repliedOn": "Replied {date}"
     },
     "feedback": {
       "stars": "{rating} out of 5",

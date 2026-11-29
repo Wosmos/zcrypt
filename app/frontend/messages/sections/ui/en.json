@@ -342,6 +342,21 @@
     "confirm": {
       "previewMore": "{names} and {count, plural, one {# more} other {# more}}",
       "typeToConfirm": "Type <b>{word}</b> to confirm"
+    },
+    "reportAlerts": {
+      "adminTitle": "{count, plural, one {# new report} other {# new reports}}",
+      "adminBody": "Sent since you last checked.",
+      "more": "{count, plural, one {And # more} other {And # more}}",
+      "review": "Review reports",
+      "later": "Later",
+      "signedOut": "Signed-out user",
+      "liveTitle": "A new report just came in",
+      "liveBody": "Open the reports to read it.",
+      "replyTitle": "We replied to your report",
+      "replyBody": "Thanks for writing in. Here is our answer.",
+      "youWrote": "You wrote",
+      "ourReply": "Our reply",
+      "gotIt": "Got it"
     }
   }
 }

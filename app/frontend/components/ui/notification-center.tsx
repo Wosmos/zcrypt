@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useClickOutside } from "@/hooks/useClickOutside";
 import {
@@ -44,6 +45,7 @@ function timeAgo(ts: number, t: Translate): string {
 
 export function NotificationCenter() {
   const t = useTranslations("ui.notifications");
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const { notifications, unreadCount, markRead, markAllRead, remove, clearAll } =
@@ -170,7 +172,12 @@ export function NotificationCenter() {
                   >
                     <button
                       type="button"
-                      onClick={() => markRead(n.id)}
+                      onClick={() => {
+                        markRead(n.id);
+                        if (!n.href) return;
+                        setOpen(false);
+                        router.push(n.href);
+                      }}
                       className="flex flex-1 min-w-0 items-start gap-3 text-start cursor-pointer"
                     >
                       <Icon className={cn("h-4 w-4 mt-0.5 flex-shrink-0", typeColors[n.type])} />

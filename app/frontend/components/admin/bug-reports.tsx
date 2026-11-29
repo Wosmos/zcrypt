@@ -4,10 +4,11 @@ import { adminUserHref } from "@/lib/admin-routes";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   adminGetBugReportScreenshot,
   adminListBugReports,
+  adminReplyBugReport,
   adminUpdateBugReport,
   type AdminBugReport,
   type BugReportStatus,
@@ -20,6 +21,8 @@ import { formatDateTime, formatRelativeTime } from "@/lib/utils";
 import { AlertTriangle, Eye, User } from "@/lib/icons";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { toast } from "@/store/toast";
 import {
   BulkBar,
   DataTable,
@@ -165,6 +168,8 @@ function ReportDrawer({
 
               {report.has_screenshot && <Screenshot id={report.id} />}
 
+              <ReplyBox key={report.id} report={report} />
+
               <dl className="grid grid-cols-2 gap-3 border-t border-[var(--color-border)] pt-4">
                 <Field label={t("kind")} value={t(KIND_KEYS[report.kind] ?? "kindBug")} />
                 <div className="text-xs">
@@ -204,6 +209,73 @@ function ReportDrawer({
         )}
       </SheetContent>
     </Sheet>
+  );
+}
+
+const REPLY_MAX = 5000;
+
+function ReplyBox({ report }: { report: AdminBugReport }) {
+  const t = useTranslations("admin.bugs");
+  const queryClient = useQueryClient();
+  const [text, setText] = useState("");
+  const [sending, setSending] = useState(false);
+  const reachable = !!report.user_id || !!report.contact_email;
+
+  const send = async () => {
+    const reply = text.trim();
+    if (!reply || sending) return;
+    setSending(true);
+    try {
+      const res = await adminReplyBugReport(report.id, reply);
+      setText("");
+      toast.success(
+        res.in_app && res.emailed
+          ? t("replySentBoth")
+          : res.in_app
+            ? t("replySentApp")
+            : res.emailed
+              ? t("replySentEmail")
+              : t("replySaved"),
+      );
+      await queryClient.invalidateQueries({ queryKey: ["admin", "list", "bug-reports"] });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t("replyFailed"));
+    } finally {
+      setSending(false);
+    }
+  };
+
+  return (
+    <div className="space-y-2 border-t border-[var(--color-border)] pt-4">
+      {report.admin_reply && (
+        <div className="rounded-xl border border-[var(--color-accent)]/25 bg-[var(--color-accent)]/[0.06] px-3.5 py-2.5">
+          <p className="text-xs text-[var(--color-text-muted)]">
+            {t("repliedOn", { date: formatDateTime(report.replied_at ?? report.created_at) })}
+          </p>
+          <p className="mt-0.5 whitespace-pre-wrap break-words text-sm text-[var(--color-text)]">
+            {report.admin_reply}
+          </p>
+        </div>
+      )}
+      <label htmlFor="bug-reply" className="block text-xs text-[var(--color-text-muted)]">
+        {report.admin_reply ? t("replyAgain") : t("replyLabel")}
+      </label>
+      <Textarea
+        id="bug-reply"
+        value={text}
+        maxLength={REPLY_MAX}
+        onChange={(e) => setText(e.target.value)}
+        placeholder={t("replyPlaceholder")}
+      />
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-xs text-[var(--color-text-muted)]">
+          {reachable ? t("replyHint") : t("replyNoReach")}
+        </p>
+        <Button size="sm" disabled={!text.trim() || sending} onClick={() => void send()}>
+          {t("replySend")}
+        </Button>
+      </div>
+    </div>
   );
 }
 

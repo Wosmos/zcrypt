@@ -342,6 +342,21 @@
     "confirm": {
       "previewMore": "{names} و{count} أخرى",
       "typeToConfirm": "اكتب <b>{word}</b> للتأكيد"
+    },
+    "reportAlerts": {
+      "adminTitle": "{count, plural, one {بلاغ جديد واحد} two {بلاغان جديدان} few {# بلاغات جديدة} many {# بلاغًا جديدًا} other {# بلاغ جديد}}",
+      "adminBody": "وصلت منذ آخر مرة تحققت فيها.",
+      "more": "{count, plural, one {وبلاغ واحد آخر} other {و# بلاغات أخرى}}",
+      "review": "مراجعة البلاغات",
+      "later": "لاحقًا",
+      "signedOut": "مستخدم غير مسجّل الدخول",
+      "liveTitle": "وصل بلاغ جديد للتو",
+      "liveBody": "افتح البلاغات لقراءته.",
+      "replyTitle": "رددنا على بلاغك",
+      "replyBody": "شكرًا على مراسلتنا. هذا ردّنا.",
+      "youWrote": "كتبتَ",
+      "ourReply": "ردّنا",
+      "gotIt": "فهمت"
     }
   }
 }

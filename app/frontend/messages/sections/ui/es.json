@@ -342,6 +342,21 @@
     "confirm": {
       "previewMore": "{names} y {count} más",
       "typeToConfirm": "Escribe <b>{word}</b> para confirmar"
+    },
+    "reportAlerts": {
+      "adminTitle": "{count, plural, one {# informe nuevo} other {# informes nuevos}}",
+      "adminBody": "Enviados desde tu última visita.",
+      "more": "{count, plural, one {Y # más} other {Y # más}}",
+      "review": "Revisar informes",
+      "later": "Más tarde",
+      "signedOut": "Usuario sin sesión",
+      "liveTitle": "Acaba de llegar un informe nuevo",
+      "liveBody": "Abre los informes para leerlo.",
+      "replyTitle": "Hemos respondido a tu informe",
+      "replyBody": "Gracias por escribirnos. Esta es nuestra respuesta.",
+      "youWrote": "Escribiste",
+      "ourReply": "Nuestra respuesta",
+      "gotIt": "Entendido"
     }
   }
 }
