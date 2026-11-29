@@ -45,6 +45,11 @@ export async function downscaleToJpeg(file: Blob): Promise<string> {
   throw new Error("That screenshot is too large");
 }
 
+function shell(): string {
+  if (!isTauri) return "web";
+  return /Android/i.test(navigator.userAgent) ? "android" : "desktop";
+}
+
 /** Everything auto-attached to a report: version, platform, current route and user agent. */
 export async function collectBugContext(
   route: string,
@@ -52,7 +57,7 @@ export async function collectBugContext(
   const version = (await getAppVersion().catch(() => null)) ?? process.env.NEXT_PUBLIC_APP_VERSION;
   return {
     app_version: version || "unknown",
-    platform: `${isTauri ? "desktop" : "web"} ${navigator.platform}`.trim().slice(0, 64),
+    platform: `${shell()} ${navigator.platform}`.trim().slice(0, 64),
     route: route.slice(0, 512),
     user_agent: navigator.userAgent.slice(0, 512),
   };
