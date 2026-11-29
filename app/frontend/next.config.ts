@@ -23,6 +23,7 @@ const isTauriExport = process.env.NEXT_OUTPUT_EXPORT === "1";
 //    (device-to-device transfer) + Vercel analytics + the Telegram Bot API
 //    (reachability check and direct uploads to the user's own bot) + the
 //    Hugging Face LFS bucket that presigned direct uploads PUT to.
+//    data: is for the zstd module, which fetches its embedded wasm first.
 const apiUrl = process.env.NEXT_PUBLIC_API_URL || "";
 const DEV_API_URL = "http://localhost:8080";
 const apiWss = apiUrl.replace(/^https:/, "wss:").replace(/^http:/, "ws:");
@@ -37,7 +38,7 @@ const cspValue = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
-  `connect-src 'self' ${apiUrl} ${apiWss} https://api.telegram.org ${HF_LFS_HOSTS} ${PLATFORM_DOWNLOAD_HOSTS} https://cloudflareinsights.com`
+  `connect-src 'self' data: ${apiUrl} ${apiWss} https://api.telegram.org ${HF_LFS_HOSTS} ${PLATFORM_DOWNLOAD_HOSTS} https://cloudflareinsights.com`
     .replace(/\s+/g, " ")
     .trim(),
   "media-src 'self' blob:",
