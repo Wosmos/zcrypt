@@ -25,25 +25,36 @@ import { isMk1, verifyPassphraseAgainstMasterKey } from "@/lib/master-key";
  */
 export async function verifyVaultPassphrase(passphrase: string): Promise<boolean> {
   // The wrapped account master key is a verifier that does not depend on any
-  // file: unwrapping it proves (or disproves) the passphrase even for an empty
-  // vault. Inconclusive (null) falls through to the per-file check below.
+  // file: unwrapping it proves the passphrase even for an empty vault.
   const viaMasterKey = await verifyPassphraseAgainstMasterKey(passphrase);
-  if (viaMasterKey !== null) return viaMasterKey;
+  if (viaMasterKey === true) return true;
 
+  const viaFiles = await probeFiles(passphrase);
+  if (viaMasterKey === null) return viaFiles !== "wrong";
+  // MK rejected it. A file that still opens means the account keys were wrapped
+  // under another passphrase than the files: the files win.
+  if (viaFiles === "ok") {
+    console.warn("vault unlock: passphrase opens files but not the account master key");
+    return true;
+  }
+  return false;
+}
+
+type Probe = "ok" | "wrong" | "unknown";
+
+// Unwrap-tests a few files. One success is proof. A rejection is proof only for
+// a file known to sit outside a password-protected folder (such a file rejects
+// the vault passphrase without it being wrong), so each PBKDF2 derivation past
+// the first is paid only for files whose folder protection is unknown.
+async function probeFiles(passphrase: string): Promise<Probe> {
   let files;
   try {
     files = await ensureFiles();
   } catch {
-    return true; // couldn't list files: inconclusive, don't block the user
+    return "unknown";
   }
-  if (!files.length) return true; // empty vault, nothing to verify against yet
+  if (!files?.length) return "unknown";
 
-  // Fetch a few candidates' metadata in parallel (the network is the slow part),
-  // then unwrap-test the envelope ones in order. Legacy files (no wrapped_cek)
-  // can't be unwrap-tested. One success is proof. A rejection is proof only for
-  // a file known to sit outside a password-protected folder (such a file rejects
-  // the vault passphrase without it being wrong), so each PBKDF2 derivation past
-  // the first is paid only for files whose folder protection is unknown.
   const registry = useFolderRegistry.getState();
   const candidates = files
     .filter((f) => !f.folder_id || !registry.isProtected(f.folder_id))
@@ -58,12 +69,12 @@ export async function verifyVaultPassphrase(passphrase: string): Promise<boolean
     if (isMk1(meta.wrapped_cek)) continue; // checked through the master key above
     try {
       await resolveFileKey(passphrase, fromBase64(meta.salt), meta.wrapped_cek);
-      return true; // unwrap succeeded → passphrase is correct
+      return "ok";
     } catch (err) {
       if (!(err instanceof IncorrectPassphraseError)) continue; // odd file, try the next
-      if (conclusive(candidates[i].folder_id)) return false;
+      if (conclusive(candidates[i].folder_id)) return "wrong";
       rejected = true;
     }
   }
-  return !rejected; // nothing conclusive either way: don't block unlock
+  return rejected ? "wrong" : "unknown";
 }
