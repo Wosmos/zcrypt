@@ -1,4 +1,12 @@
-import { test, expect, request, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import {
+  test,
+  expect,
+  request,
+  type Browser,
+  type BrowserContext,
+  type ConsoleMessage,
+  type Page,
+} from "@playwright/test";
 import { execFileSync } from "child_process";
 import { createHash, randomBytes } from "crypto";
 import fs from "fs";
@@ -110,7 +118,20 @@ async function uploadViaUI(page: Page, files: SmokeFile[]) {
   }
 }
 
-async function adminPage(browser: Browser): Promise<Page | null> {
+// A new admin is told about open reports a moment after the app opens; tests
+// about something else close that dialog first.
+async function dismissReportAlert(p: Page) {
+  const later = p.getByRole("button", { name: "Later" });
+  try {
+    await later.waitFor({ state: "visible", timeout: 6_000 });
+    await later.click();
+    await later.waitFor({ state: "hidden" });
+  } catch {
+    return;
+  }
+}
+
+async function adminPage(browser: Browser, keepReportAlert = false): Promise<Page | null> {
   const adminEmail = testEmail("smoke-admin");
   const ctx = await freshContext(browser);
   const p = await ctx.newPage();
@@ -123,6 +144,7 @@ async function adminPage(browser: Browser): Promise<Page | null> {
     return null;
   }
   await loginUser(p, adminEmail, PASSWORD);
+  if (!keepReportAlert) await dismissReportAlert(p);
   return p;
 }
 
@@ -131,6 +153,7 @@ test.describe.configure({ mode: "serial" });
 test.describe("Smoke: vault, sharing, tools, session", () => {
   let page: Page;
   let email: string;
+  const cspViolations: string[] = [];
 
   test.beforeAll(async ({ browser }) => {
     const probe = await request.newContext();
@@ -144,6 +167,12 @@ test.describe("Smoke: vault, sharing, tools, session", () => {
     const context = await browser.newContext({ acceptDownloads: true });
     await context.addInitScript(() => localStorage.setItem("zcrypt-remember-device", "1"));
     page = await context.newPage();
+    const recordCsp = (msg: ConsoleMessage) => {
+      if (msg.type() === "error" && msg.text().includes("Content Security Policy")) {
+        cspViolations.push(msg.text().slice(0, 300));
+      }
+    };
+    page.on("console", recordCsp);
     email = testEmail("smoke");
   });
 
@@ -370,8 +399,9 @@ test.describe("Smoke: vault, sharing, tools, session", () => {
     }
   });
 
-  test("bug report reaches the admin inbox", async ({ browser }) => {
+  test("a bug report alerts the admin on opening the app, and the admin's reply reaches the reporter", async ({ browser }) => {
     const description = `smoke bug ${Date.now()}: the widget misbehaves`;
+    const reply = `smoke reply ${Date.now()}: fixed in the next update`;
     await page.goto("/dashboard");
     await page.getByRole("button", { name: "Account menu" }).click();
     await page.getByRole("button", { name: "Report a bug" }).click();
@@ -379,15 +409,51 @@ test.describe("Smoke: vault, sharing, tools, session", () => {
     await page.getByRole("button", { name: "Send report" }).click();
     await expect(page.getByText("Bug report sent. Thank you.").first()).toBeVisible({ timeout: 10_000 });
 
-    const admin = await adminPage(browser);
+    const admin = await adminPage(browser, true);
     if (process.env.CI) expect(admin, "psql could not promote an admin").not.toBeNull();
     if (!admin) test.skip(true, "cannot promote an admin (psql unavailable)");
     try {
-      await admin!.goto("/admin/reports");
+      // The pop-up waits for the first-time tour, then shows.
+      await skipTourIfShown(admin!);
+      const alert = admin!.getByRole("dialog").filter({ hasText: "new report" });
+      await expect(alert).toBeVisible({ timeout: 15_000 });
+      await expect(alert.getByText(description)).toBeVisible();
+
+      // The same news in the notification bell.
+      await alert.getByRole("button", { name: "Later" }).click();
+      await expect(alert).toBeHidden();
+      await admin!.getByRole("button", { name: /unread notification/ }).click();
+      await admin!.getByText(/new report/).first().click();
+      await expect(admin!).toHaveURL(/\/admin\/reports/);
+
+      // Told once: it does not come back on the next open.
+      await admin!.reload();
       await expect(admin!.getByText(description).first()).toBeVisible({ timeout: 15_000 });
+      await admin!.goto("/dashboard");
+      await admin!.waitForTimeout(4_500);
+      await expect(admin!.getByRole("dialog").filter({ hasText: "new report" })).toHaveCount(0);
+
+      await admin!.goto("/admin/reports");
+      await admin!.getByText(description).first().click();
+      await admin!.getByLabel("Reply to the reporter").fill(reply);
+      await admin!.getByRole("button", { name: "Send reply" }).click();
+      await expect(admin!.getByText(/Reply sent/).first()).toBeVisible({ timeout: 10_000 });
     } finally {
       await admin!.context().close();
     }
+
+    // The reporter's open app shows the reply without a reload.
+    const answer = page.getByRole("dialog").filter({ hasText: "We replied to your report" });
+    await expect(answer).toBeVisible({ timeout: 20_000 });
+    await expect(answer.getByText(description)).toBeVisible();
+    await expect(answer.getByText(reply)).toBeVisible();
+    await answer.getByRole("button", { name: "Got it" }).click();
+    await expect(answer).toBeHidden();
+
+    // Read once: it stays closed after a reload.
+    await page.reload();
+    await page.waitForTimeout(4_500);
+    await expect(page.getByRole("dialog").filter({ hasText: "We replied to your report" })).toHaveCount(0);
   });
 
   test("review is moderated and then served publicly", async ({ browser }) => {
@@ -479,6 +545,21 @@ test.describe("Smoke: vault, sharing, tools, session", () => {
     } finally {
       await ctx.close();
     }
+  });
+
+  // The compression module fetches its embedded wasm from a data: URL, on the
+  // page and in the crypto workers. A worker's violations never reach the
+  // page's console, so the fetch is tried here under the same policy.
+  test("the security policy lets the compression module load, and the pages above broke no rule", async () => {
+    await page.goto("/dashboard");
+    const outcome = await page.evaluate(() =>
+      fetch("data:application/octet-stream;base64,AAAA").then(
+        () => "loaded",
+        (err: unknown) => String(err),
+      ),
+    );
+    expect(outcome).toBe("loaded");
+    expect(cspViolations).toEqual([]);
   });
 
   test("logout stays logged out", async () => {

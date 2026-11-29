@@ -6,7 +6,7 @@ import { genId } from "@/lib/id";
 // Aliased to the app-wide Severity union (see lib/utils) so toast + notification
 // severities stay in lockstep.
 export type NotificationType = Severity;
-type NotificationCategory = "upload" | "download" | "server" | "system";
+type NotificationCategory = "upload" | "download" | "server" | "system" | "report";
 
 export interface AppNotification {
   id: string;
@@ -16,6 +16,8 @@ export interface AppNotification {
   message: string;
   timestamp: number;
   read: boolean;
+  /** In-app route the entry opens when clicked. */
+  href?: string;
 }
 
 interface NotificationStore {

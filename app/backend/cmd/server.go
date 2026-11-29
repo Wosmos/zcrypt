@@ -1140,6 +1140,9 @@ func (s *Server) RegisterRoutes(mux *http.ServeMux) {
 	// Bug reports: submit works signed-in or signed-out; triage is admin-only.
 	mux.HandleFunc("POST /api/feedback/bug", MaxBodyMiddleware(bugReportMaxBody, s.OptionalAuthMiddleware(s.HandleSubmitBugReport)))
 	mux.HandleFunc("GET /api/admin/bug-reports", s.AdminMiddleware(s.HandleAdminListBugReports))
+	mux.HandleFunc("POST /api/admin/bug-reports/{id}/reply", maxJSON(s.AdminMiddleware(s.HandleAdminReplyBugReport)))
+	mux.HandleFunc("GET /api/feedback/replies", s.AuthMiddleware(s.HandleListBugReplies))
+	mux.HandleFunc("POST /api/feedback/replies/seen", s.AuthMiddleware(s.HandleSeenBugReplies))
 	mux.HandleFunc("PATCH /api/admin/bug-reports/{id}", maxJSON(s.AdminMiddleware(uuidPathParams(s.HandleAdminUpdateBugReport, "id"))))
 	mux.HandleFunc("GET /api/admin/bug-reports/{id}/screenshot", s.AdminMiddleware(uuidPathParams(s.HandleAdminBugReportScreenshot, "id")))
 

@@ -14,6 +14,7 @@ export const qk = {
   trash: ["trash"] as const,
   folders: (parentId: string | null = null) => ["folders", parentId] as const,
   quota: ["quota"] as const,
+  bugReplies: ["bug-replies"] as const,
   platforms: ["platforms"] as const,
   repos: ["repos"] as const,
   // Shared spaces: the list, and each space's full detail (members + files),

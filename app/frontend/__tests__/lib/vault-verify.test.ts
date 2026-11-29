@@ -49,8 +49,37 @@ beforeEach(() => {
 describe("verifyVaultPassphrase with an account master key", () => {
   it("a wrong passphrase fails by the MK unwrap alone, even for an empty vault", async () => {
     verifyPassphraseAgainstMasterKey.mockResolvedValueOnce(false);
+    ensureFiles.mockResolvedValueOnce([]);
     expect(await verifyVaultPassphrase("bad")).toBe(false);
-    expect(ensureFiles).not.toHaveBeenCalled();
+  });
+
+  it("accepts a passphrase the MK rejects when a file still unwraps with it (keys wrapped under another passphrase)", async () => {
+    verifyPassphraseAgainstMasterKey.mockResolvedValueOnce(false);
+    ensureFiles.mockResolvedValueOnce([file("f1")]);
+    getFileMeta.mockResolvedValueOnce({ wrapped_cek: "wrapped", salt: "salt" });
+    resolveFileKey.mockResolvedValueOnce(new ArrayBuffer(32));
+    expect(await verifyVaultPassphrase("files-pw")).toBe(true);
+  });
+
+  it("an MK rejection stands when the files can't confirm the passphrase", async () => {
+    verifyPassphraseAgainstMasterKey.mockResolvedValueOnce(false);
+    ensureFiles.mockResolvedValueOnce([file("legacy")]);
+    getFileMeta.mockResolvedValueOnce({ wrapped_cek: undefined, salt: "s" });
+    expect(await verifyVaultPassphrase("bad")).toBe(false);
+  });
+
+  it("an MK rejection stands when listing files fails", async () => {
+    verifyPassphraseAgainstMasterKey.mockResolvedValueOnce(false);
+    ensureFiles.mockRejectedValueOnce(new Error("network down"));
+    expect(await verifyVaultPassphrase("bad")).toBe(false);
+  });
+
+  it("an MK rejection stands when a file also rejects the passphrase", async () => {
+    verifyPassphraseAgainstMasterKey.mockResolvedValueOnce(false);
+    ensureFiles.mockResolvedValueOnce([file("f1")]);
+    getFileMeta.mockResolvedValueOnce({ wrapped_cek: "wrapped", salt: "salt" });
+    resolveFileKey.mockRejectedValueOnce(new IncorrectPassphraseError());
+    expect(await verifyVaultPassphrase("bad")).toBe(false);
   });
 
   it("the right passphrase is verified without touching any file", async () => {

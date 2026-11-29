@@ -108,6 +108,16 @@ describe("collectBugContext", () => {
     expect(ctxOut.user_agent).toBe(navigator.userAgent);
   });
 
+  it("labels the Android app as android, not desktop", async () => {
+    tauri.isTauri = true;
+    getAppVersion.mockResolvedValue("0.2.2");
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(
+      "Mozilla/5.0 (Linux; Android 17; SM-M566B; wv) AppleWebKit/537.36 Chrome/157.0 Mobile Safari/537.36",
+    );
+    const out = await collectBugContext("/settings");
+    expect(out.platform.startsWith("android")).toBe(true);
+  });
+
   it("falls back to the build version on the web", async () => {
     getAppVersion.mockResolvedValue(null);
     vi.stubEnv("NEXT_PUBLIC_APP_VERSION", "0.2.0");
