@@ -152,7 +152,19 @@
       "markAs": "标记为{status}",
       "openUser": "打开报告人",
       "search": "搜索报告",
-      "view": "查看报告"
+      "view": "查看报告",
+      "replyLabel": "回复报告人",
+      "replyAgain": "发送新回复",
+      "replyPlaceholder": "写下你的发现，或对方接下来该怎么做",
+      "replyHint": "对方会在应用内看到，如有邮箱也会收到邮件。",
+      "replyNoReach": "对方未留下账号或邮箱，回复只会保存在这里。",
+      "replySend": "发送回复",
+      "replySentBoth": "回复已通过应用和邮件发送",
+      "replySentApp": "回复已在应用内发送",
+      "replySentEmail": "回复已通过邮件发送",
+      "replySaved": "回复已保存",
+      "replyFailed": "无法发送回复",
+      "repliedOn": "回复于 {date}"
     },
     "feedback": {
       "stars": "{rating} 分(满分 5)",

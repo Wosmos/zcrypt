@@ -342,6 +342,21 @@
     "confirm": {
       "previewMore": "{names} اور {count} مزید",
       "typeToConfirm": "تصدیق کے لیے <b>{word}</b> لکھیں"
+    },
+    "reportAlerts": {
+      "adminTitle": "{count, plural, one {# نئی رپورٹ} other {# نئی رپورٹس}}",
+      "adminBody": "آپ کی پچھلی جانچ کے بعد سے موصول ہوئیں۔",
+      "more": "{count, plural, one {اور # مزید} other {اور # مزید}}",
+      "review": "رپورٹس دیکھیں",
+      "later": "بعد میں",
+      "signedOut": "سائن آؤٹ صارف",
+      "liveTitle": "ابھی ایک نئی رپورٹ آئی ہے",
+      "liveBody": "اسے پڑھنے کے لیے رپورٹس کھولیں۔",
+      "replyTitle": "ہم نے آپ کی رپورٹ کا جواب دیا ہے",
+      "replyBody": "لکھنے کا شکریہ۔ یہ ہمارا جواب ہے۔",
+      "youWrote": "آپ نے لکھا",
+      "ourReply": "ہمارا جواب",
+      "gotIt": "ٹھیک ہے"
     }
   }
 }

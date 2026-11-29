@@ -152,7 +152,19 @@
       "markAs": "Marquer comme {status}",
       "openUser": "Ouvrir l'auteur",
       "search": "Rechercher des signalements",
-      "view": "Voir le signalement"
+      "view": "Voir le signalement",
+      "replyLabel": "Répondre à l'auteur",
+      "replyAgain": "Envoyer une nouvelle réponse",
+      "replyPlaceholder": "Écrivez ce que vous avez trouvé ou ce qu'il faut faire ensuite",
+      "replyHint": "La réponse s'affiche dans l'app, et par e-mail si nous en avons un.",
+      "replyNoReach": "Cette personne n'a laissé ni compte ni e-mail, la réponse est seulement enregistrée ici.",
+      "replySend": "Envoyer la réponse",
+      "replySentBoth": "Réponse envoyée dans l'app et par e-mail",
+      "replySentApp": "Réponse envoyée dans l'app",
+      "replySentEmail": "Réponse envoyée par e-mail",
+      "replySaved": "Réponse enregistrée",
+      "replyFailed": "Impossible d'envoyer la réponse",
+      "repliedOn": "Répondu le {date}"
     },
     "feedback": {
       "stars": "{rating} sur 5",

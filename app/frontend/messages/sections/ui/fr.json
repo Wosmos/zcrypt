@@ -342,6 +342,21 @@
     "confirm": {
       "previewMore": "{names} et {count} de plus",
       "typeToConfirm": "Saisissez <b>{word}</b> pour confirmer"
+    },
+    "reportAlerts": {
+      "adminTitle": "{count, plural, one {# nouveau signalement} other {# nouveaux signalements}}",
+      "adminBody": "Reçus depuis votre dernière visite.",
+      "more": "{count, plural, one {Et # autre} other {Et # autres}}",
+      "review": "Voir les signalements",
+      "later": "Plus tard",
+      "signedOut": "Utilisateur déconnecté",
+      "liveTitle": "Un nouveau signalement vient d'arriver",
+      "liveBody": "Ouvrez les signalements pour le lire.",
+      "replyTitle": "Nous avons répondu à votre signalement",
+      "replyBody": "Merci de nous avoir écrit. Voici notre réponse.",
+      "youWrote": "Vous avez écrit",
+      "ourReply": "Notre réponse",
+      "gotIt": "Compris"
     }
   }
 }

@@ -152,7 +152,19 @@
       "markAs": "Marcar como {status}",
       "openUser": "Abrir informante",
       "search": "Buscar informes",
-      "view": "Ver informe"
+      "view": "Ver informe",
+      "replyLabel": "Responder a quien informó",
+      "replyAgain": "Enviar una respuesta nueva",
+      "replyPlaceholder": "Escribe qué encontraste o qué debe hacer ahora",
+      "replyHint": "La verá en la app y por correo si tenemos uno.",
+      "replyNoReach": "Esta persona no dejó cuenta ni correo, así que la respuesta solo se guarda aquí.",
+      "replySend": "Enviar respuesta",
+      "replySentBoth": "Respuesta enviada en la app y por correo",
+      "replySentApp": "Respuesta enviada en la app",
+      "replySentEmail": "Respuesta enviada por correo",
+      "replySaved": "Respuesta guardada",
+      "replyFailed": "No se pudo enviar la respuesta",
+      "repliedOn": "Respondido el {date}"
     },
     "feedback": {
       "stars": "{rating} de 5",

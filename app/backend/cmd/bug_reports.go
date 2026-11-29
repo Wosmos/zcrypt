@@ -202,6 +202,7 @@ func (s *Server) HandleSubmitBugReport(w http.ResponseWriter, r *http.Request) {
 	}
 
 	s.audit(r, userID, "bug_report", map[string]interface{}{"id": report.ID, "has_screenshot": len(shot) > 0, "kind": kind})
+	s.notifyAdminsOfReport(kind)
 	writeJSON(w, http.StatusCreated, map[string]interface{}{"success": true, "id": report.ID})
 }
 

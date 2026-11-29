@@ -16,6 +16,7 @@ import { SharingKeysLoader } from "@/components/providers/sharing-keys-loader";
 import { ReviewPrompt } from "@/components/feedback/review-prompt";
 import { TourProvider } from "@/components/onboarding/tour-provider";
 import { WhatsNewHost } from "@/components/ui/whats-new-host";
+import { ReportAlerts } from "@/components/feedback/report-alerts";
 import { AccountDeletionBanner } from "@/components/auth/account-deletion-banner";
 import { ConnectionBanner } from "@/components/ui/connection-banner";
 import { MiniPlayer } from "@/components/media/mini-player";
@@ -74,6 +75,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
               <BackgroundAlerts />
               <ReviewPrompt />
               <WhatsNewHost />
+              <ReportAlerts />
               <SpaceAddsStrip />
               <SpaceAddsGuard />
               <KeyChangeHost />

@@ -342,6 +342,21 @@
     "confirm": {
       "previewMore": "{names} und {count} weitere",
       "typeToConfirm": "Gib <b>{word}</b> zur Bestätigung ein"
+    },
+    "reportAlerts": {
+      "adminTitle": "{count, plural, one {# neue Meldung} other {# neue Meldungen}}",
+      "adminBody": "Eingegangen seit deinem letzten Besuch.",
+      "more": "{count, plural, one {Und # weitere} other {Und # weitere}}",
+      "review": "Meldungen ansehen",
+      "later": "Später",
+      "signedOut": "Abgemeldeter Nutzer",
+      "liveTitle": "Eine neue Meldung ist eingegangen",
+      "liveBody": "Öffne die Meldungen, um sie zu lesen.",
+      "replyTitle": "Wir haben auf deine Meldung geantwortet",
+      "replyBody": "Danke für deine Nachricht. Hier ist unsere Antwort.",
+      "youWrote": "Du hast geschrieben",
+      "ourReply": "Unsere Antwort",
+      "gotIt": "Verstanden"
     }
   }
 }

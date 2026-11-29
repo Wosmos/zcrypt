@@ -226,3 +226,24 @@ func sendBatchChunk(ctx context.Context, cfg *EmailConfig, msgs []OutgoingEmail,
 	}
 	return lastErr
 }
+
+const bugReplyQuoteMax = 600
+
+// BugReplyEmail tells a reporter the team answered their report.
+func BugReplyEmail(to, report, reply, baseURL string) OutgoingEmail {
+	if r := []rune(report); len(r) > bugReplyQuoteMax {
+		report = string(r[:bugReplyQuoteMax]) + "…"
+	}
+	var b strings.Builder
+	fmt.Fprintf(&b, `<p style="margin:0 0 8px;font-size:13px;color:%s">You wrote:</p>`, brandMuted)
+	fmt.Fprintf(&b, `<blockquote style="margin:0 0 20px;padding:14px 18px;background:%s;border-radius:8px;font-size:14px;color:%s;line-height:1.6;white-space:pre-wrap">%s</blockquote>`,
+		brandBg, brandMuted, htmlEscape(report))
+	fmt.Fprintf(&b, `<p style="margin:0 0 8px;font-size:13px;color:%s">Our reply:</p>`, brandMuted)
+	fmt.Fprintf(&b, `<blockquote style="margin:0;padding:14px 18px;background:%s;border-left:3px solid %s;border-radius:8px;font-size:14px;color:%s;line-height:1.6;white-space:pre-wrap">%s</blockquote>`,
+		brandBg, brandCyan, brandText, htmlEscape(reply))
+	return OutgoingEmail{
+		To:      to,
+		Subject: "A reply to your zcrypt report",
+		HTML:    wrapEmail("We replied to your report", b.String(), "You get this email because you sent a report to zcrypt.", baseURL),
+	}
+}
