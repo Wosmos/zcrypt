@@ -37,7 +37,7 @@
         "style-src": "'self' 'unsafe-inline'",
         "img-src": "'self' data: blob:",
         "font-src": "'self' data:",
-        "connect-src": "'self' ipc: http://ipc.localhost https: wss: http://localhost:* ws://localhost:*",
+        "connect-src": "'self' data: ipc: http://ipc.localhost https: wss: http://localhost:* ws://localhost:*",
         "media-src": "'self' blob:",
         "worker-src": "'self' blob:",
         "frame-src": "'self' blob:",
