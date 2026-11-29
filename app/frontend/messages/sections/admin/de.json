@@ -152,7 +152,19 @@
       "markAs": "Als {status} markieren",
       "openUser": "Melder öffnen",
       "search": "Berichte suchen",
-      "view": "Bericht ansehen"
+      "view": "Bericht ansehen",
+      "replyLabel": "Dem Melder antworten",
+      "replyAgain": "Neue Antwort senden",
+      "replyPlaceholder": "Schreibe, was du gefunden hast oder was als Nächstes zu tun ist",
+      "replyHint": "Die Antwort erscheint in der App und per E-Mail, wenn eine hinterlegt ist.",
+      "replyNoReach": "Dieser Melder hat weder Konto noch E-Mail hinterlassen, die Antwort wird nur hier gespeichert.",
+      "replySend": "Antwort senden",
+      "replySentBoth": "Antwort in der App und per E-Mail gesendet",
+      "replySentApp": "Antwort in der App gesendet",
+      "replySentEmail": "Antwort per E-Mail gesendet",
+      "replySaved": "Antwort gespeichert",
+      "replyFailed": "Die Antwort konnte nicht gesendet werden",
+      "repliedOn": "Beantwortet am {date}"
     },
     "feedback": {
       "stars": "{rating} von 5",

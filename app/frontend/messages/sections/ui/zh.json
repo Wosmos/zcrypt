@@ -342,6 +342,21 @@
     "confirm": {
       "previewMore": "{names} 以及另外 {count} 项",
       "typeToConfirm": "输入 <b>{word}</b> 以确认"
+    },
+    "reportAlerts": {
+      "adminTitle": "{count, plural, other {# 条新报告}}",
+      "adminBody": "自你上次查看后收到。",
+      "more": "{count, plural, other {还有 # 条}}",
+      "review": "查看报告",
+      "later": "稍后",
+      "signedOut": "未登录用户",
+      "liveTitle": "刚收到一条新报告",
+      "liveBody": "打开报告查看。",
+      "replyTitle": "我们已回复你的报告",
+      "replyBody": "感谢来信，以下是我们的回复。",
+      "youWrote": "你写道",
+      "ourReply": "我们的回复",
+      "gotIt": "知道了"
     }
   }
 }

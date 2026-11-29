@@ -10,7 +10,12 @@ vi.mock("@/lib/auth-fetch", () => ({
   shouldRefreshOn401: (token: string | null) => Boolean(token),
 }));
 
-import { submitBugReport } from "@/lib/api";
+import {
+  adminReplyBugReport,
+  listBugReplies,
+  markBugRepliesSeen,
+  submitBugReport,
+} from "@/lib/api";
 
 let fetchMock: ReturnType<typeof vi.fn>;
 beforeEach(() => {
@@ -62,5 +67,46 @@ describe("submitBugReport", () => {
     await expect(submitBugReport(input)).rejects.toThrow("nope");
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(refresh).not.toHaveBeenCalled();
+  });
+});
+
+describe("bug report replies", () => {
+  const ok = (body: unknown) =>
+    ({
+      ok: true,
+      status: 200,
+      text: async () => JSON.stringify(body),
+      json: async () => body,
+    }) as Response;
+
+  beforeEach(() => {
+    getState.mockReturnValue({ accessToken: "tok" });
+  });
+
+  it("posts the admin's reply to that report", async () => {
+    fetchMock.mockResolvedValueOnce(ok({ id: "r1", in_app: true, emailed: false }));
+    const res = await adminReplyBugReport("r1", "Fixed");
+    expect(res).toEqual({ id: "r1", in_app: true, emailed: false });
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(String(url)).toContain("/api/admin/bug-reports/r1/reply");
+    expect(init.method).toBe("POST");
+    expect(JSON.parse(init.body)).toEqual({ reply: "Fixed" });
+  });
+
+  it("lists the caller's replies, and treats a null list as empty", async () => {
+    fetchMock.mockResolvedValueOnce(ok({ replies: [{ id: "r1", reply: "Fixed", seen: false }] }));
+    expect(await listBugReplies()).toEqual([{ id: "r1", reply: "Fixed", seen: false }]);
+    expect(String(fetchMock.mock.calls[0][0])).toContain("/api/feedback/replies");
+
+    fetchMock.mockResolvedValueOnce(ok({ replies: null }));
+    expect(await listBugReplies()).toEqual([]);
+  });
+
+  it("marks the caller's replies as seen", async () => {
+    fetchMock.mockResolvedValueOnce(ok({ success: true }));
+    await markBugRepliesSeen();
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(String(url)).toContain("/api/feedback/replies/seen");
+    expect(init.method).toBe("POST");
   });
 });
