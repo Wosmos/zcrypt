@@ -56,6 +56,7 @@ var decoyRoutes = map[string]decoyRule{
 	"GET /api/shared-vaults":                decoyEmpty(`[]`),
 	"GET /api/repos":                        decoyEmpty(`[]`),
 	"GET /api/decoy/files":                  decoyEmpty(`[]`),
+	"GET /api/feedback/replies":             decoyEmpty(`{"replies":[]}`),
 	"GET /api/upload/incomplete":            decoyEmpty(`{"uploads":[]}`),
 	"GET /api/changes":                      decoyEmpty(`{"changes":[],"cursor":0}`),
 	"GET /api/auth/linked-accounts":         decoyEmpty(`{"providers":[],"has_password":true}`),

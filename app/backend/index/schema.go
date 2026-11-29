@@ -442,6 +442,12 @@ ALTER TABLE bug_reports DROP CONSTRAINT IF EXISTS bug_reports_kind_check;
 ALTER TABLE bug_reports ADD CONSTRAINT bug_reports_kind_check
 	CHECK (kind IN ('bug', 'idea', 'left', 'other'));
 
+-- Admin reply to a report, and when the reporter saw it
+ALTER TABLE bug_reports ADD COLUMN IF NOT EXISTS admin_reply TEXT NOT NULL DEFAULT '';
+ALTER TABLE bug_reports ADD COLUMN IF NOT EXISTS replied_at TIMESTAMPTZ;
+ALTER TABLE bug_reports ADD COLUMN IF NOT EXISTS reply_seen_at TIMESTAMPTZ;
+CREATE INDEX IF NOT EXISTS idx_bug_reports_user_replied ON bug_reports(user_id, replied_at DESC) WHERE replied_at IS NOT NULL;
+
 -- In-app reviews; one per user, shown on the landing page once approved
 CREATE TABLE IF NOT EXISTS reviews (
 	id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
