@@ -5,14 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { NoticeDialog } from "@/components/feedback/notice-dialog";
 import { useOpenWhenClear } from "@/hooks/useOpenWhenClear";
 import { adminListBugReports } from "@/lib/api";
 import { subscribeEvents } from "@/lib/event-stream";
@@ -110,33 +103,13 @@ export function AdminReportAlert({ userId }: { userId: string }) {
   const shown = fresh.slice(0, SHOWN_IN_DIALOG);
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && close()}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{t("adminTitle", { count: fresh.length })}</DialogTitle>
-          <DialogDescription>{t("adminBody")}</DialogDescription>
-        </DialogHeader>
-        <ul className="max-h-[50vh] space-y-2 overflow-y-auto">
-          {shown.map((r) => (
-            <li
-              key={r.id}
-              className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-1)] px-3.5 py-2.5"
-            >
-              <p className="line-clamp-2 break-words text-sm text-[var(--color-text)]">
-                {r.description}
-              </p>
-              <p className="mt-1 truncate text-xs text-[var(--color-text-muted)]">
-                {r.username || r.email || t("signedOut")} · {formatRelativeTime(r.created_at)}
-              </p>
-            </li>
-          ))}
-        </ul>
-        {fresh.length > shown.length && (
-          <p className="text-xs text-[var(--color-text-muted)]">
-            {t("more", { count: fresh.length - shown.length })}
-          </p>
-        )}
-        <DialogFooter className="gap-2 sm:space-x-0">
+    <NoticeDialog
+      open={open}
+      onClose={close}
+      title={t("adminTitle", { count: fresh.length })}
+      description={t("adminBody")}
+      footer={
+        <>
           <Button variant="ghost" onClick={close}>
             {t("later")}
           </Button>
@@ -148,8 +121,29 @@ export function AdminReportAlert({ userId }: { userId: string }) {
           >
             {t("review")}
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </>
+      }
+    >
+      <ul className="max-h-[50vh] space-y-2 overflow-y-auto">
+        {shown.map((r) => (
+          <li
+            key={r.id}
+            className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-1)] px-3.5 py-2.5"
+          >
+            <p className="line-clamp-2 break-words text-sm text-[var(--color-text)]">
+              {r.description}
+            </p>
+            <p className="mt-1 truncate text-xs text-[var(--color-text-muted)]">
+              {r.username || r.email || t("signedOut")} · {formatRelativeTime(r.created_at)}
+            </p>
+          </li>
+        ))}
+      </ul>
+      {fresh.length > shown.length && (
+        <p className="text-xs text-[var(--color-text-muted)]">
+          {t("more", { count: fresh.length - shown.length })}
+        </p>
+      )}
+    </NoticeDialog>
   );
 }

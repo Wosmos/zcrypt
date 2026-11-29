@@ -5,14 +5,7 @@ import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { NoticeDialog } from "@/components/feedback/notice-dialog";
 import { useOpenWhenClear } from "@/hooks/useOpenWhenClear";
 import { listBugReplies, markBugRepliesSeen, type BugReply } from "@/lib/api";
 import { showsAdmin } from "@/lib/build-target";
@@ -76,35 +69,32 @@ function ReplyAlert() {
   };
 
   return (
-    <Dialog open={open && unseen.length > 0} onOpenChange={(next) => !next && close()}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{t("replyTitle")}</DialogTitle>
-          <DialogDescription>{t("replyBody")}</DialogDescription>
-        </DialogHeader>
-        <ul className="max-h-[55vh] space-y-4 overflow-y-auto">
-          {unseen.map((r) => (
-            <li key={r.id} className="space-y-2">
-              <div>
-                <p className="text-xs text-[var(--color-text-muted)]">{t("youWrote")}</p>
-                <p className="mt-0.5 line-clamp-3 whitespace-pre-wrap break-words text-sm text-[var(--color-text-secondary)]">
-                  {r.description}
-                </p>
-              </div>
-              <div className="rounded-xl border border-[var(--color-accent)]/25 bg-[var(--color-accent)]/[0.06] px-3.5 py-2.5">
-                <p className="text-xs text-[var(--color-text-muted)]">{t("ourReply")}</p>
-                <p className="mt-0.5 whitespace-pre-wrap break-words text-sm text-[var(--color-text)]">
-                  {r.reply}
-                </p>
-              </div>
-            </li>
-          ))}
-        </ul>
-        <DialogFooter>
-          <Button onClick={close}>{t("gotIt")}</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <NoticeDialog
+      open={open && unseen.length > 0}
+      onClose={close}
+      title={t("replyTitle")}
+      description={t("replyBody")}
+      footer={<Button onClick={close}>{t("gotIt")}</Button>}
+    >
+      <ul className="max-h-[55vh] space-y-4 overflow-y-auto">
+        {unseen.map((r) => (
+          <li key={r.id} className="space-y-2">
+            <div>
+              <p className="text-xs text-[var(--color-text-muted)]">{t("youWrote")}</p>
+              <p className="mt-0.5 line-clamp-3 whitespace-pre-wrap break-words text-sm text-[var(--color-text-secondary)]">
+                {r.description}
+              </p>
+            </div>
+            <div className="rounded-xl border border-[var(--color-accent)]/25 bg-[var(--color-accent)]/[0.06] px-3.5 py-2.5">
+              <p className="text-xs text-[var(--color-text-muted)]">{t("ourReply")}</p>
+              <p className="mt-0.5 whitespace-pre-wrap break-words text-sm text-[var(--color-text)]">
+                {r.reply}
+              </p>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </NoticeDialog>
   );
 }
 
