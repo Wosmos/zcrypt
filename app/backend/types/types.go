@@ -440,20 +440,34 @@ type FeedbackWithUser struct {
 // BugReport is an in-app bug report. The screenshot bytes are served through a
 // separate admin endpoint and never embedded in list responses.
 type BugReport struct {
-	ID            string    `json:"id"`
-	UserID        *string   `json:"user_id"`
-	Email         string    `json:"email"`
-	Username      string    `json:"username"`
-	Description   string    `json:"description"`
-	HasScreenshot bool      `json:"has_screenshot"`
-	AppVersion    string    `json:"app_version"`
-	Platform      string    `json:"platform"`
-	Route         string    `json:"route"`
-	UserAgent     string    `json:"user_agent"`
-	Status        string    `json:"status"`
-	Kind          string    `json:"kind"`
-	ContactEmail  string    `json:"contact_email"`
-	CreatedAt     time.Time `json:"created_at"`
+	ID            string     `json:"id"`
+	UserID        *string    `json:"user_id"`
+	Email         string     `json:"email"`
+	Username      string     `json:"username"`
+	Description   string     `json:"description"`
+	HasScreenshot bool       `json:"has_screenshot"`
+	AppVersion    string     `json:"app_version"`
+	Platform      string     `json:"platform"`
+	Route         string     `json:"route"`
+	UserAgent     string     `json:"user_agent"`
+	Status        string     `json:"status"`
+	Kind          string     `json:"kind"`
+	ContactEmail  string     `json:"contact_email"`
+	AdminReply    string     `json:"admin_reply"`
+	RepliedAt     *time.Time `json:"replied_at"`
+	CreatedAt     time.Time  `json:"created_at"`
+}
+
+// BugReply is the reporter's view of a report the team answered.
+type BugReply struct {
+	ID          string    `json:"id"`
+	Kind        string    `json:"kind"`
+	Description string    `json:"description"`
+	Reply       string    `json:"reply"`
+	Status      string    `json:"status"`
+	Seen        bool      `json:"seen"`
+	CreatedAt   time.Time `json:"created_at"`
+	RepliedAt   time.Time `json:"replied_at"`
 }
 
 // Review is an in-app review. Email and Username are only filled for admin
