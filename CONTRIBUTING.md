@@ -92,6 +92,13 @@ bash scripts/prepush.sh                # full: gates + advisory backlog scans ->
 Once installed, the pre-push hook runs the gates automatically on `git push`;
 bypass a single push with `git push --no-verify` if you must.
 
+## File size
+
+A source file stays under 600 lines. Files already larger are listed in
+`.github/file-size-baseline.txt` and may shrink but not grow; CI checks this
+with `scripts/check-file-size.sh`. After splitting a file, run it with
+`--update` to record the smaller size.
+
 ## Branch and PR conventions
 
 1. Fork the repository (or create a feature branch if you have write access).
