@@ -1,5 +1,7 @@
 # CLAUDE.md, zcrypt
 
+@AGENTS.md
+
 ## Project Overview
 zcrypt is a zero-knowledge encrypted cloud storage system.
 - **Backend:** Go 1.26, stdlib HTTP server, pgxpool (PostgreSQL), AES-256-GCM encryption, zstd compression

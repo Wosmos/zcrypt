@@ -1,0 +1,53 @@
+name: Bug report
+description: Something in zcrypt does not work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Security problems do not belong here. Report them privately as described in SECURITY.md.
+        Never paste a passphrase, recovery key or access token.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what you saw instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Go to ...
+        2. Click ...
+        3. See ...
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Where
+      options:
+        - Web
+        - Desktop (macOS, Apple silicon)
+        - Desktop (macOS, Intel)
+        - Desktop (Windows)
+        - Desktop (Linux)
+        - Android
+        - Self-hosted backend
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Settings → About in the app, or the browser and its version for the web.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error text or logs
+      description: Copy any error message exactly. Remove file names you consider private.
+      render: text
