@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { useTranslations } from "next-intl";
 import { Logo } from "@/components/ui/logo";
 import { GITHUB_REPO } from "@/lib/config";
