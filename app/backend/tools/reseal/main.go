@@ -21,11 +21,10 @@
 // partial/interrupted apply) is detected and skipped rather than double-encrypted.
 // After -apply succeeds, set MASTER_KEY=<new> in the backend environment and redeploy.
 //
-// Write-freeze (recommended, same rationale as scripts/neon-rotate.sh's Neon
-// write-freeze): a platform-token connect or a fresh TOTP secret written by
+// Write-freeze (recommended): a platform-token connect or a fresh TOTP secret written by
 // the LIVE app between this tool's SELECT and its UPDATE would be encrypted
 // under OLD by the still-running app but never re-encrypted here — the exact
-// same class of lost-write race the Neon rotation had. Set BACKEND_URL and
+// same class of lost-write race as moving a live database. Set BACKEND_URL and
 // MAINTENANCE_SECRET (matching cmd/maintenance.go's env vars) and -apply
 // will freeze writes (POST /api/internal/maintenance) before starting and
 // unfreeze after, success or failure. Without them, -apply proceeds anyway
@@ -122,8 +121,7 @@ func run(ctx context.Context, apply bool) error {
 	return nil
 }
 
-// maintenanceToggle mirrors scripts/neon-rotate.sh's freeze_writes/
-// unfreeze_writes: same endpoint, same secret, same fail-open-with-noise
+// maintenanceToggle freezes and unfreezes writes: same endpoint, same secret, same fail-open-with-noise
 // philosophy. Returns true if the freeze call succeeded (so the caller knows
 // whether an unfreeze is owed).
 func maintenanceToggle(enabled bool) bool {

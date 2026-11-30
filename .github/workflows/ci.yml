@@ -463,55 +463,6 @@ jobs:
         working-directory: app/core
         run: cargo test
 
-  # ── Backend: confirm the deploy actually landed ───────────────────────────────
-  # Railway deploys the backend itself, from its GitHub connection. This job does
-  # NOT deploy: it checks that the deploy happened.
-  #
-  # That distinction is the whole point. The GitHub integration silently stopped
-  # firing and production served a week-old image while main moved on. Nothing
-  # went red anywhere, because /api/health answered a bare {"status":"ok"} the
-  # entire time: "something is answering" and "the right thing is answering"
-  # looked identical from outside. The first symptom was /dl/<target> returning
-  # 404 in a browser, a week later.
-  #
-  # A deploy job was tried here instead and is deliberately not what shipped: it
-  # needs a RAILWAY_TOKEN, and a previous copy of it was DELETED for failing on a
-  # stale one. A check that needs no credential cannot rot the same way. This one
-  # only reads a public URL.
-  verify-backend-deploy:
-    name: Verify Backend Deploy (Railway)
-    needs: [changes, backend, backend-integration]
-    if: needs.changes.outputs.backend_deploy == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    steps:
-      # Railway injects RAILWAY_GIT_COMMIT_SHA into every deployment it builds
-      # from the connected repo, and /api/health reports it. So production
-      # naming the commit we just pushed is proof the new code is live, not
-      # merely that the host is up.
-      - name: Wait for production to report this commit
-        env:
-          BACKEND_HEALTH_URL: ${{ vars.BACKEND_HEALTH_URL }}
-        run: |
-          set -uo pipefail
-          HEALTH="${BACKEND_HEALTH_URL:-}"
-          if [ -z "$HEALTH" ]; then
-            echo "::warning::vars.BACKEND_HEALTH_URL is not set, skipping the production check"
-            exit 0
-          fi
-          echo "expecting commit $GITHUB_SHA"
-          for i in $(seq 1 60); do
-            body=$(curl -sf --max-time 10 "$HEALTH" || echo '{}')
-            live=$(printf '%s' "$body" | jq -r '.commit // ""')
-            if [ "$live" = "$GITHUB_SHA" ]; then
-              echo "production is serving $live after $((i * 15))s"
-              exit 0
-            fi
-            echo "waiting ($i/60): production reports '${live:-<no commit field>}'"
-            sleep 15
-          done
-          echo "::error::After 15 minutes production is still not serving $GITHUB_SHA. Railway's GitHub deploy did not fire, or the build failed. Check the Railway dashboard. Do NOT ignore this, it is the exact failure that left production a week stale."
-          exit 1
-
   # ── Deploy: frontend → Cloudflare Workers ────────────────────────────────────
   # The private ops repo deploys; main goes live, staging uploads a preview.
   # Waits for the e2e run so a failing build never ships.

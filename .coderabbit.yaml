@@ -20,6 +20,5 @@ reviews:
     - "!app/frontend/messages/**"
     - "!app/desktop/src-tauri/gen/**"
     - "!**/*.snap"
-    - "!docs/neon-manifest.json"
 chat:
   auto_reply: true
