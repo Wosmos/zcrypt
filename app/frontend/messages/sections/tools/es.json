@@ -226,6 +226,7 @@
     "token": {
       "incompleteTitle": "Enlace incompleto",
       "incompleteBody": "A este enlace le falta la clave de cifrado. Asegúrate de haber copiado la URL completa, incluida la parte <code>#key=...</code>.",
+      "wrongKey": "La clave de este enlace no coincide con el archivo. Comprueba que copiaste el enlace completo, incluido todo lo que va después de #key=.",
       "previewImage": "Vista previa de imagen disponible",
       "sizeUpTo": "Hasta {size}",
       "previewVideo": "Vista previa de vídeo disponible",

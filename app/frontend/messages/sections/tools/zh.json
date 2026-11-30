@@ -226,6 +226,7 @@
     "token": {
       "incompleteTitle": "链接不完整",
       "incompleteBody": "此链接缺少加密密钥。请确认你复制了完整的网址，包括 <code>#key=...</code> 部分。",
+      "wrongKey": "此链接中的密钥与文件不匹配。请确认你复制了完整链接，包括 #key= 之后的所有内容。",
       "previewImage": "可预览图片",
       "sizeUpTo": "最多 {size}",
       "previewVideo": "可预览视频",
