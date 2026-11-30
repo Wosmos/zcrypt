@@ -13,6 +13,7 @@ import { ExternalLinkHandler } from "@/components/providers/external-link-handle
 import { OrganizationJsonLd, WebSiteJsonLd } from "@/components/seo/json-ld";
 import { SITE_URL } from "@/lib/site";
 import { WebAnalytics } from "@/components/system/web-analytics";
+import { OG_IMAGES, TWITTER_IMAGES } from "@/lib/og-images";
 
 const satoshi = localFont({
   src: [
@@ -138,9 +139,11 @@ export const metadata: Metadata = {
     description:
       "A zero-knowledge encrypted cloud drive with real folders and instant file previews. Encrypted on your device with AES-256-GCM, stored in accounts you already own. Free, open source, no artificial limits.",
     siteName: "zcrypt",
+    images: OG_IMAGES,
   },
   twitter: {
     card: "summary_large_image",
+    images: TWITTER_IMAGES,
     title: "zcrypt. The Encrypted Cloud Drive You Actually Own",
     description:
       "A zero-knowledge encrypted cloud drive: real folders, instant previews, AES-256-GCM, your own storage. Free and open source.",

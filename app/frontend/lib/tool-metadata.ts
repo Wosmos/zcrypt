@@ -7,6 +7,7 @@
  */
 import type { Metadata } from "next";
 import { SITE_URL as SITE_ORIGIN } from "@/lib/site";
+import { OG_IMAGES, TWITTER_IMAGES } from "@/lib/og-images";
 
 export function toolMetadata(opts: {
   title: string;
@@ -25,11 +26,13 @@ export function toolMetadata(opts: {
     keywords: opts.keywords,
     alternates: { canonical: url },
     openGraph: {
+      images: OG_IMAGES,
       title: ogTitle,
       description: ogDescription,
       url,
     },
     twitter: {
+      images: TWITTER_IMAGES,
       card: "summary_large_image",
       title: ogTitle,
       description: ogDescription,
