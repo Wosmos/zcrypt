@@ -1,6 +1,6 @@
 "use client";
 
-import { IntentLink } from "@/components/ui/intent-link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { useTranslations } from "next-intl";
 import { Logo } from "@/components/ui/logo";
 import { GITHUB_REPO } from "@/lib/config";
@@ -92,9 +92,9 @@ function FooterNavLink({
     );
   }
   return (
-    <IntentLink href={href} className={LINK_CLASS}>
+    <Link href={href} className={LINK_CLASS}>
       <span className={UNDERLINE}>{label}</span>
-    </IntentLink>
+    </Link>
   );
 }
 
@@ -139,13 +139,13 @@ export function MarketingFooter() {
         <div className="relative z-[2] mx-auto max-w-[1180px] px-[clamp(1.6rem,4vw,3rem)] pt-[4.5rem] pb-8">
           <div className="mb-14 grid grid-cols-2 gap-x-8 gap-y-10 md:grid-cols-[1.6fr_repeat(4,1fr)] md:gap-9">
             <div className="col-span-2 md:col-span-1">
-              <IntentLink
+              <Link
                 href="/"
                 aria-label={t("home")}
                 className="inline-flex rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)]"
               >
                 <Logo size="xl" />
-              </IntentLink>
+              </Link>
               <p className="mt-4 mb-[1.4rem] max-w-[300px] text-[0.9rem] leading-[1.7] text-[var(--color-text-secondary)] text-pretty">
                 {t("blurb")}
               </p>
@@ -209,9 +209,9 @@ export function MarketingFooter() {
               >
                 <Github aria-hidden="true" className="h-[17px] w-[17px]" />
               </a>
-              <IntentLink href="/docs" aria-label={t("docs")} className={ICON_BUTTON}>
+              <Link href="/docs" aria-label={t("docs")} className={ICON_BUTTON}>
                 <BookOpen aria-hidden="true" className="h-[17px] w-[17px]" />
-              </IntentLink>
+              </Link>
             </div>
           </div>
         </div>

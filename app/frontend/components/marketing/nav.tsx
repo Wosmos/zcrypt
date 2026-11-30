@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { IntentLink } from "@/components/ui/intent-link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
@@ -82,7 +82,7 @@ function MegaItem({ item, onClick }: { item: MenuItem; onClick: () => void }) {
   const t = useTranslations("marketing.nav.items");
   const Icon = item.icon;
   return (
-    <IntentLink
+    <Link
       href={item.href}
       role="menuitem"
       onClick={onClick}
@@ -106,7 +106,7 @@ function MegaItem({ item, onClick }: { item: MenuItem; onClick: () => void }) {
           </span>
         )}
       </span>
-    </IntentLink>
+    </Link>
   );
 }
 
@@ -115,7 +115,7 @@ function MobileNavLink({ item, onClick }: { item: MenuItem; onClick: () => void 
   const t = useTranslations("marketing.nav.items");
   const Icon = item.icon;
   return (
-    <IntentLink
+    <Link
       href={item.href}
       onClick={onClick}
       className={cn(
@@ -125,7 +125,7 @@ function MobileNavLink({ item, onClick }: { item: MenuItem; onClick: () => void 
     >
       {Icon && <Icon className="h-4 w-4 text-cyan-500" />}
       {t(`${item.k}.title`)}
-    </IntentLink>
+    </Link>
   );
 }
 
@@ -173,7 +173,7 @@ function MegaCtaLink({
   children: React.ReactNode;
 }) {
   return (
-    <IntentLink
+    <Link
       href={href}
       onClick={onClick}
       className={cn(
@@ -183,7 +183,7 @@ function MegaCtaLink({
     >
       {children}
       <ArrowRight className="h-3 w-3 rtl:-scale-x-100" />
-    </IntentLink>
+    </Link>
   );
 }
 
@@ -203,7 +203,7 @@ function FeaturedCard({
   onClick: () => void;
 }) {
   return (
-    <IntentLink
+    <Link
       href={href}
       role="menuitem"
       onClick={onClick}
@@ -230,7 +230,7 @@ function FeaturedCard({
         {cta}
         <ArrowRight className="ms-auto h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5" />
       </div>
-    </IntentLink>
+    </Link>
   );
 }
 
@@ -273,7 +273,7 @@ function ProductMega({ onItem }: { onItem: () => void }) {
           <ul className="flex flex-col gap-0.5 list-none">
             {productCompare.map((i) => (
               <li key={i.href}>
-                <IntentLink
+                <Link
                   href={i.href}
                   role="menuitem"
                   onClick={onItem}
@@ -283,7 +283,7 @@ function ProductMega({ onItem }: { onItem: () => void }) {
                   )}
                 >
                   {ti(`${i.k}.title`)}
-                </IntentLink>
+                </Link>
               </li>
             ))}
           </ul>
@@ -531,26 +531,26 @@ export function MarketingNav() {
           >
             <span ref={glassRef} aria-hidden="true" className="lg-glass" />
             <div className="relative z-[1] flex items-center justify-between">
-              <IntentLink
+              <Link
                 href="/"
                 aria-label={t("home")}
                 className={cn("flex items-center rounded-xl", FOCUS_RING)}
               >
                 <Logo size="lg" />
-              </IntentLink>
+              </Link>
 
               <nav
                 aria-label={t("main")}
                 className="hidden items-center gap-0.5 lg:flex"
                 onMouseLeave={scheduleClose}
               >
-                <IntentLink
+                <Link
                   href="/"
                   aria-current={pathname === "/" ? "page" : undefined}
                   className={triggerClass(pathname === "/")}
                 >
                   {t("homeLink")}
-                </IntentLink>
+                </Link>
 
                 {MEGA_MENUS.map((m) => (
                   <button
@@ -575,29 +575,29 @@ export function MarketingNav() {
                   </button>
                 ))}
 
-                <IntentLink
+                <Link
                   href="/download"
                   aria-current={pathname === "/download" ? "page" : undefined}
                   className={triggerClass(pathname === "/download")}
                 >
                   {t("download")}
-                </IntentLink>
+                </Link>
 
-                <IntentLink
+                <Link
                   href="/philosophy"
                   aria-current={pathname === "/philosophy" ? "page" : undefined}
                   className={triggerClass(pathname === "/philosophy")}
                 >
                   {t("why")}
-                </IntentLink>
+                </Link>
 
-                <IntentLink
+                <Link
                   href="/about"
                   aria-current={pathname === "/about" ? "page" : undefined}
                   className={triggerClass(pathname === "/about")}
                 >
                   {t("about")}
-                </IntentLink>
+                </Link>
               </nav>
 
               <div className="flex items-center gap-0.5">
@@ -605,7 +605,7 @@ export function MarketingNav() {
                 <ThemeToggle className={cn("max-lg:h-11 max-lg:w-11", FOCUS_RING)} />
 
                 {signedIn ? null : (
-                  <IntentLink
+                  <Link
                     href="/login"
                     className={cn(
                       "hidden rounded-lg px-3 py-1.5 text-[13px] font-medium text-[var(--color-text-secondary)] transition-colors hover:text-[var(--color-text)] lg:flex",
@@ -613,10 +613,10 @@ export function MarketingNav() {
                     )}
                   >
                     {t("logIn")}
-                  </IntentLink>
+                  </Link>
                 )}
 
-                <IntentLink
+                <Link
                   href={signedIn ? "/dashboard" : "/register"}
                   className={cn(
                     "group hidden items-center gap-1.5 rounded-lg bg-[var(--color-text)] px-3.5 py-1.5 text-[13px] font-semibold text-[var(--color-bg)] shadow-[inset_0_1px_0_rgb(255_255_255/0.18),0_1px_2px_rgb(0_0_0/0.12)] transition-opacity hover:opacity-90 lg:flex",
@@ -625,7 +625,7 @@ export function MarketingNav() {
                 >
                   {signedIn ? t("openApp") : t("getStarted")}
                   <ArrowRight className="h-3 w-3 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none" />
-                </IntentLink>
+                </Link>
 
                 <button
                   ref={toggleRef}
@@ -717,9 +717,9 @@ export function MarketingNav() {
                 className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
               >
                 <div className="space-y-1 p-3">
-                  <IntentLink href="/" onClick={closeMobile} className={cn(mobileRow, FOCUS_RING)}>
+                  <Link href="/" onClick={closeMobile} className={cn(mobileRow, FOCUS_RING)}>
                     {t("homeLink")}
-                  </IntentLink>
+                  </Link>
 
                   <MobileNavSection
                     title={t("features")}
@@ -733,7 +733,7 @@ export function MarketingNav() {
                     onClick={closeMobile}
                   />
                   <MobileNavSection title={t("docs")} items={docsStart} onClick={closeMobile} />
-                  <IntentLink
+                  <Link
                     href="/docs"
                     onClick={closeMobile}
                     className={cn(
@@ -743,39 +743,35 @@ export function MarketingNav() {
                   >
                     {t("openDocs")}
                     <ArrowRight className="h-3.5 w-3.5 rtl:-scale-x-100" />
-                  </IntentLink>
+                  </Link>
 
-                  <IntentLink
+                  <Link
                     href="/download"
                     onClick={closeMobile}
                     className={cn(mobileRow, "mt-1", FOCUS_RING)}
                   >
                     <Download className="h-4 w-4 text-cyan-500" />
                     {t("download")}
-                  </IntentLink>
+                  </Link>
 
-                  <IntentLink
+                  <Link
                     href="/philosophy"
                     onClick={closeMobile}
                     className={cn(mobileRow, FOCUS_RING)}
                   >
                     {t("why")}
-                  </IntentLink>
+                  </Link>
 
-                  <IntentLink
-                    href="/about"
-                    onClick={closeMobile}
-                    className={cn(mobileRow, FOCUS_RING)}
-                  >
+                  <Link href="/about" onClick={closeMobile} className={cn(mobileRow, FOCUS_RING)}>
                     {t("about")}
-                  </IntentLink>
+                  </Link>
                 </div>
               </nav>
 
               <div className="border-t border-[var(--color-border)] p-3">
                 <div className="flex gap-2">
                   {signedIn ? (
-                    <IntentLink
+                    <Link
                       href="/dashboard"
                       onClick={closeMobile}
                       className={cn(
@@ -784,9 +780,9 @@ export function MarketingNav() {
                       )}
                     >
                       {t("openApp")}
-                    </IntentLink>
+                    </Link>
                   ) : null}
-                  <IntentLink
+                  <Link
                     hidden={signedIn}
                     href="/login"
                     onClick={closeMobile}
@@ -796,8 +792,8 @@ export function MarketingNav() {
                     )}
                   >
                     {t("logIn")}
-                  </IntentLink>
-                  <IntentLink
+                  </Link>
+                  <Link
                     hidden={signedIn}
                     href="/register"
                     onClick={closeMobile}
@@ -807,7 +803,7 @@ export function MarketingNav() {
                     )}
                   >
                     {t("signUp")}
-                  </IntentLink>
+                  </Link>
                 </div>
               </div>
             </motion.div>
