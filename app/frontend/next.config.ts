@@ -179,6 +179,15 @@ const nextConfig: NextConfig = {
           destination: `/${base}/_?id=:token`,
           permanent: false,
         })),
+        // An app that encodes the link's "#" as %23 turns a key containing "/"
+        // into extra path segments. Fold them back into the id; the page
+        // recovers the key from there (lib/share-link.ts).
+        ...["s", "f", "send", "pad"].map((base) => ({
+          source: `/${base}/:token((?!_$)[^/]+)/:rest(.+)`,
+          missing: noId,
+          destination: `/${base}/_?id=:token/:rest`,
+          permanent: false,
+        })),
         ...["", "/add", "/settings"].map((sub) => ({
           // Not the shell id `_` itself, nor the /spaces/new page.
           source: sub ? `/spaces/:id([^/_][^/]*|_[^/]+)${sub}` : "/spaces/:id((?!new$|_$)[^/]+)",

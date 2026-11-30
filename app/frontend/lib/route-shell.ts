@@ -16,7 +16,9 @@ export function shellHref(base: string, id: string, sub = "", hash = ""): string
 
 /** The id from the route param, or from `?id=` on the shell path. */
 export function resolveRouteId(param: string | undefined, search: string): string {
-  if (param && param !== ROUTE_SHELL_ID) return param;
-  const id = new URLSearchParams(search).get("id") ?? "";
+  // A link whose "#" was encoded as %23 carries its fragment inside the id.
+  const bare = (s: string) => s.split(/#|%23/i)[0];
+  if (param && param !== ROUTE_SHELL_ID) return bare(param);
+  const id = bare(new URLSearchParams(search).get("id") ?? "");
   return id === ROUTE_SHELL_ID ? "" : id;
 }

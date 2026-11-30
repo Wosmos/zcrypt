@@ -32,6 +32,27 @@ describe("keyFromFragment", () => {
     vi.stubGlobal("window", undefined);
     expect(keyFromFragment()).toBeNull();
   });
+
+  describe("when an app encoded the link's # as %23", () => {
+    afterEach(() => window.history.replaceState(null, "", "/"));
+
+    it("reads the key from ?id= and moves it back behind #", () => {
+      window.history.replaceState(null, "", "/s/_?id=tok%23key=hkB/CQ%2B=");
+      expect(keyFromFragment()).toBe("hkB/CQ+=");
+      expect(window.location.search).toBe("?id=tok");
+      expect(window.location.hash).toBe("#key=hkB/CQ+=");
+    });
+
+    it("returns null when the encoded part holds no key", () => {
+      window.history.replaceState(null, "", "/s/_?id=tok%23other=1");
+      expect(keyFromFragment()).toBeNull();
+    });
+
+    it("returns null for an undecodable encoded part", () => {
+      window.history.replaceState(null, "", "/s/_?id=tok%23key=%E0%A4%A");
+      expect(keyFromFragment()).toBeNull();
+    });
+  });
 });
 
 describe("pathManifestFromFragment", () => {
