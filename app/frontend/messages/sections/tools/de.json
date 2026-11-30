@@ -226,6 +226,7 @@
     "token": {
       "incompleteTitle": "Unvollständiger Link",
       "incompleteBody": "Diesem Link fehlt der Verschlüsselungsschlüssel. Stelle sicher, dass du die vollständige URL einschließlich des Teils <code>#key=...</code> kopiert hast.",
+      "wrongKey": "Der Schlüssel in diesem Link passt nicht zur Datei. Prüfe, ob du den ganzen Link kopiert hast, einschließlich allem nach #key=.",
       "previewImage": "Bildvorschau verfügbar",
       "sizeUpTo": "Bis zu {size}",
       "previewVideo": "Videovorschau verfügbar",
