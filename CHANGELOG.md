@@ -233,7 +233,7 @@ Full release notes: [docs/releases/0.2.0.md](docs/releases/0.2.0.md).
 - /preview-v2, the storage-first landing
 - Write-freeze, refresh-token cookie, and a gated mock adapter
 - Freeze writes during MASTER_KEY rotation, and test it
-- Docker sandbox for k6, never touching Neon or real platforms
+- Docker sandbox for k6, never touching the real database or platforms
 - Move Insights aggregation to the backend
 - Redesign Insights page - date range, global KPI card, mobile carousel
 - Add the missing Popover primitive
@@ -253,12 +253,11 @@ Full release notes: [docs/releases/0.2.0.md](docs/releases/0.2.0.md).
 
 - MacOS updates resolved to a 404
 - Deploy the backend from CI again
-- Let Railway deploy, but make a missed deploy visible
+- Make a missed backend deploy visible
 - Restore the Go doc-comment form the de-dash pass broke
-- Repair the neon-watch workflow the de-dash pass invalidated
 - Stop Dependabot desktop builds dying on a secret they cannot have
 - Show the welcome screen to everyone who has never seen it
-- Freeze writes around the Neon dump-to-cutover window
+- Freeze writes while the database is moved
 - Stop persisting the refresh token in localStorage on the web
 - Stop pinning pg_dump's major version, always use the newest
 - Gate failures surfaced by the merge
@@ -303,7 +302,6 @@ Full release notes: [docs/releases/0.2.0.md](docs/releases/0.2.0.md).
 
 ### Fixed
 
-- Install postgresql-client-17 for Neon dump/restore
 - Move nightly DB backup to a private repo; fail the watcher when it's blind
 - Stop baking a committed backend host into shipped builds
 - Justify the image decoder imports, cover the new profile API wrappers
@@ -316,8 +314,6 @@ Full release notes: [docs/releases/0.2.0.md](docs/releases/0.2.0.md).
 - Upload the Vercel build as one archive, not thousands of files
 - Make zcrypt-core MIT, matching the rest of the project
 - Stop serving a stale version when GitHub throttles us
-- Stop depending on a broken Railway CLI for DB cutover
-- Pass the required org id to neonctl project creation
 - Export PATH for pg_dump 17, not just GITHUB_PATH
 - Stop misdetecting phones as desktop OSes, surface native Linux packages
 - Stop the updater lying to .deb/.rpm installs
@@ -439,8 +435,7 @@ Full release notes: [docs/releases/0.2.0.md](docs/releases/0.2.0.md).
 - Cancellable transfers via cancel_transfer command
 - Wire desktop transfer cancellation to Cancel
 - Type-aware promise-safety lint as ratcheted inspect scan
-- Nightly encrypted offsite Neon backup
-- Fully automated Neon quota rotation with health-gated cutover
+- Nightly encrypted offsite database backup
 - Nudge search engines to recrawl after content deploys
 
 ### Changed
