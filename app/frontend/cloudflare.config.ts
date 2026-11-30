@@ -6,17 +6,31 @@ export default defineConfig({
     entrypoint: "vinext/server/fetch-handler",
     compatibilityDate: "2026-11-20",
     compatibilityFlags: ["nodejs_compat"],
-    // Workers Logs and Traces (free plan: 200k log events a day), every request.
+    // Free plan: 200k log events a day. Each sampled request writes several,
+    // so sample 10% to stay inside it under load.
     observability: {
       enabled: true,
-      headSamplingRate: 1,
-      logs: { enabled: true, invocationLogs: true, headSamplingRate: 1 },
-      traces: { enabled: true, headSamplingRate: 1 },
+      headSamplingRate: 0.1,
+      logs: { enabled: true, invocationLogs: true, headSamplingRate: 0.1 },
+      traces: { enabled: true, headSamplingRate: 0.1 },
     },
     assets: {
       htmlHandling: "none",
       notFoundHandling: "none",
-      runWorkerFirst: ["/*", "!/_next/static/*", "!/*/_next/static/*"],
+      // Files in public/ skip the Worker: static asset requests are free and
+      // don't count toward the 100k Worker requests a day.
+      runWorkerFirst: [
+        "/*",
+        "!/_next/static/*",
+        "!/*/_next/static/*",
+        "!/favicon.svg",
+        "!/brand/*",
+        "!/fonts/*",
+        "!/wosmo-*",
+        "!/sql-wasm.wasm",
+        "!/install.sh",
+        "!/install.ps1",
+      ],
     },
     env: {
       ASSETS: bindings.assets(),
