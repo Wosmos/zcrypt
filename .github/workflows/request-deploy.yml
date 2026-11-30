@@ -1,0 +1,55 @@
+name: Request Website Deploy
+
+# Asks the private ops repo to build and deploy the website at a given commit.
+# The deploy credentials live only there. main goes live, staging uploads a
+# preview; the ops workflow enforces that and checks the commit is on the ref.
+#
+# Needs: secret OPS_DISPATCH_TOKEN (fine-grained token, ops repo only,
+# Contents: read and write) and variable OPS_REPO (owner/name).
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: Branch to deploy (main or staging)
+        type: string
+        required: true
+      sha:
+        description: Commit to deploy; blank = the branch tip
+        type: string
+        default: ""
+    secrets:
+      OPS_DISPATCH_TOKEN:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  request:
+    name: Request deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Dispatch to the ops repo
+        env:
+          GH_TOKEN: ${{ secrets.OPS_DISPATCH_TOKEN }}
+          OPS_REPO: ${{ vars.OPS_REPO }}
+          REF: ${{ inputs.ref }}
+          SHA: ${{ inputs.sha }}
+          APP_TOKEN: ${{ github.token }}
+        run: |
+          if [[ -z "$GH_TOKEN" || -z "$OPS_REPO" ]]; then
+            if [[ "$GITHUB_REPOSITORY" == "Wosmos/zcrypt" ]]; then
+              echo "::error::OPS_DISPATCH_TOKEN or OPS_REPO is not set; the website was not deployed."
+              exit 1
+            fi
+            echo "::notice::No deploy credentials in this repository (a fork); skipping."
+            exit 0
+          fi
+          if [[ -z "$SHA" ]]; then
+            SHA=$(GH_TOKEN="$APP_TOKEN" gh api "repos/$GITHUB_REPOSITORY/commits/$REF" -q .sha)
+          fi
+          gh api "repos/$OPS_REPO/dispatches" -X POST \
+            -f event_type=deploy-web -f "client_payload[ref]=$REF" -f "client_payload[sha]=$SHA" >/dev/null
+          echo "Requested a deploy of $REF at $SHA from $OPS_REPO."

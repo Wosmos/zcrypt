@@ -513,7 +513,7 @@ jobs:
           exit 1
 
   # ── Deploy: frontend → Cloudflare Workers ────────────────────────────────────
-  # main goes live; staging uploads a preview version (see deploy-web.yml).
+  # The private ops repo deploys; main goes live, staging uploads a preview.
   # Waits for the e2e run so a failing build never ships.
   frontend-deploy:
     name: Deploy Frontend (Cloudflare)
@@ -525,7 +525,9 @@ jobs:
       && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/staging')
       && needs.frontend.result == 'success'
       && needs.frontend-e2e.result != 'failure'
-    uses: ./.github/workflows/deploy-web.yml
+    uses: ./.github/workflows/request-deploy.yml
     with:
-      promote: ${{ github.ref == 'refs/heads/main' }}
-    secrets: inherit
+      ref: ${{ github.ref_name }}
+      sha: ${{ github.sha }}
+    secrets:
+      OPS_DISPATCH_TOKEN: ${{ secrets.OPS_DISPATCH_TOKEN }}
