@@ -4,8 +4,9 @@ import { SITE_DOMAIN } from "@/lib/site";
 
 const MARK_DATA_URI = `data:image/svg+xml;base64,${MARK_SVG_BASE64}`;
 
-export const OG_SIZE = { width: 1200, height: 630 };
-export const OG_ALT = "zcrypt. Private Encrypted Cloud Storage";
+import { OG_ALT, OG_SIZE } from "@/lib/og-images";
+
+export { OG_ALT, OG_SIZE };
 
 // The opengraph and twitter cards are identical except for spacing polish that
 // exists only on the opengraph variant (gap:0 on the brand row + letterSpacing

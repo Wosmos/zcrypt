@@ -15,6 +15,7 @@ import { KindCounts, ReleaseGroups } from "@/components/changelog/release-groups
 import { LATEST_RELEASED_VERSION, RELEASES, adjacentReleases, findRelease } from "@/lib/changelog";
 import enMessages from "@/messages/site/changelog/en.json";
 import { SITE_URL } from "@/lib/site";
+import { OG_IMAGES, TWITTER_IMAGES } from "@/lib/og-images";
 
 type Params = { version: string };
 
@@ -41,6 +42,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
     },
     ...(release.date === null && { robots: { index: false, follow: true } }),
     openGraph: {
+      images: OG_IMAGES,
       title: `zcrypt ${release.version}: ${entry.title}`,
       description: entry.summary,
       url,
@@ -48,6 +50,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
       ...(release.date && { publishedTime: release.date }),
     },
     twitter: {
+      images: TWITTER_IMAGES,
       card: "summary_large_image",
       title: `zcrypt ${release.version}: ${entry.title}`,
       description: entry.summary,
