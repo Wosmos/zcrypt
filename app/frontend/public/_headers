@@ -1,4 +1,11 @@
-# Cloudflare static-asset headers. The install one-liners pipe these into a
+# Cloudflare static-asset headers, for files served without the Worker (the
+# Worker sets these itself on everything else, see next.config.ts).
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
+
+# The install one-liners pipe these into a
 # shell, so they must be served as text.
 /install.sh
   Content-Type: text/plain; charset=utf-8
