@@ -111,7 +111,7 @@ jobs:
           # rewrites, so they must talk to the live backend directly. Comes
           # from the DESKTOP_API_URL repository VARIABLE (Settings → Secrets
           # and variables → Actions → Variables), never from a checked-in
-          # file: the backend host rotates with Railway accounts and a stale
+          # file: the backend host can move, and a stale
           # committed value shipped an APK pointing at a dead host (v0.1.4).
           NEXT_PUBLIC_API_URL: ${{ vars.DESKTOP_API_URL }}
         run: |

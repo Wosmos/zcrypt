@@ -134,12 +134,12 @@ test-load: test-load-smoke test-load-auth test-load-upload
 
 # Against staging
 test-load-staging:
-	@test -n "$(K6_BASE_URL)" || (echo "ERROR: set K6_BASE_URL=https://your-backend.up.railway.app" && exit 1)
+	@test -n "$(K6_BASE_URL)" || (echo "ERROR: set K6_BASE_URL=https://your-backend.example.com" && exit 1)
 	k6 run --env K6_BASE_URL=$(K6_BASE_URL) tests/load/k6/smoke.js
 	k6 run --env K6_BASE_URL=$(K6_BASE_URL) tests/load/k6/auth.js
 	k6 run --env K6_BASE_URL=$(K6_BASE_URL) tests/load/k6/upload.js
 
-# ── Docker load-test sandbox (Railway/Vercel-like, never touches real prod) ──
+# ── Docker load-test sandbox (small-host-like, never touches real prod) ──
 # See docs/load-tests-README.md's "Docker sandbox" section.
 
 loadtest-docker-up:

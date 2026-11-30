@@ -213,7 +213,7 @@ iOS compiles but is not yet built in CI. It is in development.
 | Database | PostgreSQL on Neon (serverless) |
 | Encryption | AES-256-GCM, PBKDF2-SHA256 (600k), HKDF-SHA256, X25519 (sharing), bcrypt, TOTP |
 | Compression | zstd (WebCrypto/WASM in the browser; native in the Rust core) |
-| Deploy | Web on Cloudflare Workers via vinext (deployed by CI after the tests pass), backend in Docker on Railway today with a self-hosted kit behind a Cloudflare Tunnel ready (see [`deploy/server`](deploy/server/README.md)), DB on Neon |
+| Deploy | Web on Cloudflare Workers via vinext, backend in Docker; CI deploys a commit only after the tests pass |
 
 ## Install the desktop app
 
@@ -283,7 +283,7 @@ bun run tauri build    # produce an installer for the current OS
 
 ### Docker (backend)
 
-To run the production setup on a server (Docker Compose plus a Cloudflare Tunnel, no open ports), follow [`deploy/server/README.md`](deploy/server/README.md). For a quick local container:
+To run the backend on your own server, use the Docker image (any host with Docker and PostgreSQL works; put a reverse proxy or tunnel in front for TLS). For a quick local container:
 
 ```bash
 docker build -t zcrypt .
@@ -335,7 +335,7 @@ The backend logs the exact URIs at startup and serves them (no secrets) at `GET 
 | `RESEND_API_KEY` / `RESEND_FROM` | [Resend](https://resend.com) credentials: enables verification / reset emails |
 | `CSP_REPORT_ONLY` | `1` downgrades the frontend Content-Security-Policy to report-only (enforced otherwise) |
 | `DEV_MODE` | `true` disables ALL rate limiting: local load testing only, never in production |
-| `ZCRYPT_CLIENT_IP_HEADER` | Header holding the real client IP set by your proxy. Defaults to `X-Real-IP` on Railway, unset elsewhere; `none` disables it |
+| `ZCRYPT_CLIENT_IP_HEADER` | Header holding the real client IP set by your proxy. Defaults to `X-Real-IP` when `RAILWAY_ENVIRONMENT_NAME` is set, unset elsewhere; `none` disables it |
 | `ZCRYPT_TRUSTED_PROXY_COUNT` | Reverse-proxy hops to trust in `X-Forwarded-For` when no client IP header is used |
 | `ZCRYPT_GEOIP_DB` | Path to a DB-IP / MaxMind city `.mmdb` file (default `/geo/dbip-city-lite.mmdb`); location lookups are skipped if the file is missing |
 | `ZCRYPT_RELEASES_REPO` | GitHub `owner/name` the app downloads and update checks come from (default `Wosmos/zcrypt`) |

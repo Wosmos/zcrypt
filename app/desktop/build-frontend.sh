@@ -27,8 +27,7 @@ rm -rf .next-export
 # The desktop app has no Next.js rewrites, so the backend URL must be baked in.
 # Resolution order: NEXT_PUBLIC_API_URL env → DESKTOP_API_URL env →
 # scripts/desktop.env (LOCAL, gitignored. Copy scripts/desktop.env.example).
-# No default is baked into the repo: the live host rotates with Railway
-# accounts, and CI reads the DESKTOP_API_URL repository variable instead.
+# No default is baked into the repo: the live host can move, and CI reads the DESKTOP_API_URL repository variable instead.
 DESKTOP_ENV="$SCRIPT_DIR/../../scripts/desktop.env"
 if [ -z "${NEXT_PUBLIC_API_URL:-}" ]; then
   [ -f "$DESKTOP_ENV" ] && source "$DESKTOP_ENV"

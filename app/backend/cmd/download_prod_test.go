@@ -21,8 +21,8 @@ import (
 
 // Production download performance tests.
 //
-// These tests run against the live Railway backend to diagnose download
-// bottlenecks that can't be reproduced locally (512MB RAM, network hops, etc.)
+// These tests run against a deployed backend to diagnose download
+// bottlenecks that can't be reproduced locally (small RAM, network hops, etc.)
 //
 // Setup:
 //   1. Copy .env.prodtest.example to .env.prodtest
@@ -332,7 +332,7 @@ func TestProdChunkIntegrity(t *testing.T) {
 }
 
 // TestProdConcurrentChunks simulates parallel chunk downloads like the frontend does.
-// On Railway's 512MB, concurrent io.ReadAll of 10MB chunks can OOM the backend.
+// On a small host, concurrent io.ReadAll of 10MB chunks can OOM the backend.
 func TestProdConcurrentChunks(t *testing.T) {
 	prodSetup(t)
 	meta := prodFetchMeta(t)
@@ -423,7 +423,7 @@ func TestProdConcurrentChunks(t *testing.T) {
 	t.Logf("  Errors:          %d/%d", errors, concurrency)
 
 	if errors > 0 {
-		t.Logf("\n  %d chunks failed: likely OOM or timeout on Railway's 512MB.", errors)
+		t.Logf("\n  %d chunks failed: likely OOM or timeout on a small host.", errors)
 		t.Logf("    Each 10MB chunk buffered = 10MB backend RAM.")
 		t.Logf("    %d concurrent x 10MB = %dMB peak.", concurrency, concurrency*10)
 	}
@@ -545,6 +545,6 @@ func TestProdConcurrentVsSequential(t *testing.T) {
 		t.Logf("\nConcurrent barely faster (%.2fx): backend is the bottleneck.", speedup)
 	}
 	if conErrors.Load() > 0 {
-		t.Logf("\n%d concurrent downloads failed: possible OOM on Railway.", conErrors.Load())
+		t.Logf("\n%d concurrent downloads failed: possible OOM on a small host.", conErrors.Load())
 	}
 }

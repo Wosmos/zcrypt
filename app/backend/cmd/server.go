@@ -177,8 +177,8 @@ type Server struct {
 	// maintenanceMode, when set, makes the top-level maintenanceGate wrapper
 	// (main.go) reject mutating requests with 503. Toggled at runtime via
 	// POST /api/internal/maintenance (X-Maintenance-Secret header, checked
-	// against cfg.MaintenanceSecret) — used by scripts/neon-rotate.sh to
-	// freeze writes for the dump→cutover window. See docs/DB_SCALING_100_PROJECTS.md §6.1.
+	// against cfg.MaintenanceSecret), e.g. to freeze writes while the database
+	// is copied or moved.
 	maintenanceMode atomic.Bool
 
 	// pushLimiter throttles the sync worker's per-platform push volume to stay
@@ -1157,8 +1157,8 @@ func (s *Server) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/health", s.HandleHealth)
 	mux.HandleFunc("GET /api/geo/country", s.HandleGeoCountry)
 
-	// Maintenance-mode toggle for the Neon rotation write-freeze (internal use
-	// only; authenticated by static secret, see HandleMaintenanceToggle).
+	// Maintenance-mode toggle for a database write-freeze (internal use only;
+	// authenticated by static secret, see HandleMaintenanceToggle).
 	mux.HandleFunc("POST /api/internal/maintenance", maxJSON(s.HandleMaintenanceToggle))
 	mux.HandleFunc("GET /api/internal/metrics", s.HandleMetrics)
 

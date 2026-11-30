@@ -49,8 +49,7 @@ func (s *Server) InMaintenanceMode() bool {
 // MaintenanceGate wraps next with the maintenance-mode 503 check: while
 // maintenanceMode is set, every request except GET/HEAD/OPTIONS and the
 // paths in maintenancePassthroughPaths gets rejected so writes stop cleanly
-// during a Neon rotation's dump→cutover window (docs/DB_SCALING_100_PROJECTS.md
-// §6.1). Reads still pass through: a read-only freeze is enough to guarantee
+// while the database is dumped and moved. Reads still pass through: a read-only freeze is enough to guarantee
 // no write lands on the old project after the dump snapshot, and blocking
 // reads too would turn a rotation into a full outage for no extra safety.
 func (s *Server) MaintenanceGate(next http.Handler) http.Handler {
