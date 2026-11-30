@@ -11,8 +11,29 @@
  *  server-side. Same regex the four page clones used. */
 export function keyFromFragment(): string | null {
   if (typeof window === "undefined") return null;
-  const match = window.location.hash.match(/key=([A-Za-z0-9+/=]+)/);
+  const match = window.location.hash.match(KEY_RE) ?? restoreEncodedFragment().match(KEY_RE);
   return match ? match[1] : null;
+}
+
+const KEY_RE = /key=([A-Za-z0-9+/=]+)/;
+
+/** Some apps encode a link's "#" as %23, which sends the fragment, key
+ *  included, to the server as part of the path or `?id=`. Move it back behind
+ *  "#" so reloads stop sending it, and return it. Decoded by hand:
+ *  URLSearchParams would turn "+" into a space. */
+function restoreEncodedFragment(): string {
+  const { pathname, search } = window.location;
+  const raw = pathname + search;
+  const at = raw.search(/%23/i);
+  if (at < 0) return "";
+  let fragment: string;
+  try {
+    fragment = decodeURIComponent(raw.slice(at + 3));
+  } catch {
+    return "";
+  }
+  window.history.replaceState(window.history.state, "", `${raw.slice(0, at)}#${fragment}`);
+  return fragment;
 }
 
 /**

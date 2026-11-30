@@ -16,4 +16,10 @@ describe("resolveRouteId", () => {
     expect(resolveRouteId("_", "id=_")).toBe("");
     expect(resolveRouteId(undefined, "")).toBe("");
   });
+
+  it("drops a fragment that an app encoded as %23 into the id", () => {
+    expect(resolveRouteId("_", "id=abc%23key%3Dx")).toBe("abc");
+    expect(resolveRouteId("_", "id=abc%2523key%3Dx")).toBe("abc");
+    expect(resolveRouteId("abc#key=x", "")).toBe("abc");
+  });
 });
