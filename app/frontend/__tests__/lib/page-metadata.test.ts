@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { pageMetadata } from "@/lib/page-metadata";
 import { SITE_URL } from "@/lib/site";
+import { OG_IMAGES, TWITTER_IMAGES } from "@/lib/og-images";
 
 const base = { title: "FAQ · Docs", description: "Common questions", path: "/docs/faq" };
 
@@ -27,9 +28,18 @@ describe("pageMetadata", () => {
     expect(meta.openGraph?.description).toBe("Common questions");
     expect(meta.twitter).toEqual({
       card: "summary_large_image",
+      images: TWITTER_IMAGES,
       title: "FAQ · Docs | zcrypt",
       description: "Common questions",
     });
+  });
+
+  // A page's openGraph replaces the layout's whole object, so each page must
+  // carry the preview image itself or its link previews have none.
+  it("carries the preview card on both the OG and twitter metadata", () => {
+    const meta = pageMetadata(base);
+    expect(meta.openGraph?.images).toEqual(OG_IMAGES);
+    expect(meta.twitter?.images).toEqual(TWITTER_IMAGES);
   });
 
   it("lets OG and twitter copy be overridden independently", () => {

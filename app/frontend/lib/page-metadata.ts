@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { SITE_URL } from "@/lib/site";
+import { OG_IMAGES, TWITTER_IMAGES } from "@/lib/og-images";
 
 export function pageMetadata(opts: {
   title: string;
@@ -26,12 +27,14 @@ export function pageMetadata(opts: {
       ...(opts.feedPath && { types: { "application/rss+xml": `${SITE_URL}${opts.feedPath}` } }),
     },
     openGraph: {
+      images: OG_IMAGES,
       title: ogTitle,
       description: ogDescription,
       url,
       ...(opts.ogType && { type: opts.ogType }),
     },
     twitter: {
+      images: TWITTER_IMAGES,
       card: "summary_large_image",
       title: opts.twitterTitle ?? ogTitle,
       description: opts.twitterDescription ?? ogDescription,
