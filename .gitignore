@@ -92,3 +92,6 @@ app/core/target/
 
 # Per-checkout golangci-lint cache (scripts/prepush.sh), never shared globally
 .golangci-cache/
+
+# Local usage exports from hosting providers
+*-usage.json
