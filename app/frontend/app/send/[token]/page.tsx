@@ -151,11 +151,20 @@ export default function SendDownloadPage() {
           }
         : null,
     )
-      .then(apply)
-      .catch(() => apply(""));
-  }, [info, encryptionKey]);
+      .then((name) => {
+        if (name) return apply(name);
+        // A sealed name that won't open means the key in the link is wrong.
+        setPageState("error");
+        setErrorMsg(t("token.wrongKey"));
+      })
+      .catch(() => {
+        setPageState("error");
+        setErrorMsg(t("token.wrongKey"));
+      });
+  }, [info, encryptionKey, t, setPageState, setErrorMsg]);
 
-  const previewType = info ? getPreviewType(info.file_name) : "none";
+  // An unknown link's info has no file name.
+  const previewType = info?.file_name ? getPreviewType(info.file_name) : "none";
   const noKey = pageState === "ready" && !encryptionKey;
   const namePending = !!info && !!encryptionKey && isSealed(info.file_name);
 

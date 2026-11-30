@@ -16,7 +16,7 @@ import {
   verifiedDiskSink,
 } from "@/lib/link-download";
 import { keyFromFragment } from "@/lib/share-link";
-import { keyFromBytes } from "@/lib/sealed";
+import { isSealed, keyFromBytes } from "@/lib/sealed";
 import { openLinkName } from "@/components/tokens/link-name";
 import { resolveDownloadName, sniffFileType } from "@/lib/mime-sniff";
 import { fromBase64 } from "@/lib/crypto";
@@ -209,8 +209,14 @@ export default function SharePage() {
     // oxlint-disable-next-line react/set-state-in-effect
     setShareKey(key);
 
+    let wrongKey = false;
     getShareInfo(token)
-      .then(async (data) => ({ ...data, file_name: await openShareName(data.file_name, key) }))
+      .then(async (data) => {
+        const name = await openShareName(data.file_name, key).catch(() => "");
+        // A sealed name that won't open means the key in the link is wrong.
+        wrongKey = !!key && isSealed(data.file_name) && !name;
+        return { ...data, file_name: name };
+      })
       .then((data) => {
         setInfo(data);
         if (!data.valid) {
@@ -219,6 +225,9 @@ export default function SharePage() {
         } else if (!key) {
           setPageState("error");
           setErrorMsg(t("pub.share.missingKey"));
+        } else if (wrongKey) {
+          setPageState("error");
+          setErrorMsg(t("token.wrongKey"));
         } else {
           setPageState("ready");
         }

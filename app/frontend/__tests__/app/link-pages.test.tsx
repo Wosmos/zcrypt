@@ -162,6 +162,21 @@ describe("share page", () => {
   });
 });
 
+describe("share page key check", () => {
+  // The mocked link key can't open a real sealed name, as with a mistyped key.
+  it("says the key doesn't match when the sealed file name won't open", async () => {
+    api.getShareInfo.mockResolvedValue({
+      valid: true,
+      has_password: false,
+      file_name: "enc1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      file_size: 1,
+    });
+    render(<SharePage />);
+    expect(await screen.findByText(/This link's key doesn't match the file/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Download/ })).toBeNull();
+  });
+});
+
 describe("folder page", () => {
   const files = (n: number, size = 10) =>
     Array.from({ length: n }, (_, i) => ({ file_id: `f${i}`, name: `n${i}.bin`, size }));
@@ -212,6 +227,13 @@ describe("folder page", () => {
 });
 
 describe("send download page", () => {
+  // An unknown link's info carries no file name; the page used to crash on it.
+  it("shows the server's reason for a link that doesn't exist", async () => {
+    api.getSendInfo.mockResolvedValue({ valid: false, reason: "transfer not found" });
+    render(<SendDownloadPage />);
+    expect(await screen.findByText("transfer not found")).toBeInTheDocument();
+  });
+
   it("retries a 503 chunk and decompresses a chunk the server marks compressed", async () => {
     const plain = new Uint8Array([9, 9]);
     zstd.decompress.mockReturnValue(plain);
