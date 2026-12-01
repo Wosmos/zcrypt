@@ -2395,12 +2395,12 @@ mod origin_tests {
 
     #[test]
     fn pins_the_api_origin() {
-        let pin = Some("https://api.zcrypt.cloud");
-        assert!(api_origin_matches("https://api.zcrypt.cloud", pin));
-        assert!(api_origin_matches("https://api.zcrypt.cloud/", pin));
+        let pin = Some("https://backend.zcrypt.cloud");
+        assert!(api_origin_matches("https://backend.zcrypt.cloud", pin));
+        assert!(api_origin_matches("https://backend.zcrypt.cloud/", pin));
         assert!(!api_origin_matches("https://evil.example", pin));
-        assert!(!api_origin_matches("http://api.zcrypt.cloud", pin));
-        assert!(!api_origin_matches("https://api.zcrypt.cloud/x", pin));
+        assert!(!api_origin_matches("http://backend.zcrypt.cloud", pin));
+        assert!(!api_origin_matches("https://backend.zcrypt.cloud/x", pin));
         assert!(api_origin_matches("http://localhost:8080", None));
         assert!(!api_origin_matches("https://evil.example", None));
     }
