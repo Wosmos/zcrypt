@@ -6,7 +6,7 @@
 
 Your files are split into chunks, and each chunk is compressed and encrypted, _on your device_ before anything moves. The server never sees your passphrase. The storage platforms never see your plaintext. zcrypt is free and open source. There are no paid tiers.
 
-**Current version: 0.2.0** ([release notes](docs/releases/0.2.0.md))
+[![Latest release](https://img.shields.io/github/v/release/Wosmos/zcrypt)](https://github.com/Wosmos/zcrypt/releases/latest) ([what changed](https://zcrypt.cloud/changelog))
 
 [Report a vulnerability](docs/SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Support](SUPPORT.md) · [Changelog](CHANGELOG.md)
 
@@ -206,7 +206,7 @@ iOS compiles but is not yet built in CI. It is in development.
 
 | Layer | Technology |
 | ----- | ---------- |
-| Web frontend | Next.js 16, React 19, TypeScript, Tailwind CSS, Zustand 5, Motion 12 |
+| Web frontend | Next.js 16, React 19, TypeScript, Tailwind CSS, Zustand 5, Motion 14 |
 | Client core | Rust (`zcrypt-core`): crypto, zstd, chunk pipeline, SQLite ledger, platform adapters |
 | Desktop / mobile | Tauri v2 (Rust core embedded in-process) |
 | Backend | Go 1.26, stdlib `net/http` (no framework), pgxpool |

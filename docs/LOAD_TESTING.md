@@ -717,7 +717,7 @@ Push / PR
     ├─► Security Scan (main + PRs) ─────► ✅/❌
     │         └── govulncheck + gosec
     │
-    └─► Deploy (main only, all pass) ───► Railway + Vercel
+    └─► Deploy (main only, all pass) ───► private ops repo deploys the tested commit
 ```
 
 ### Running Load Tests in CI
@@ -804,7 +804,7 @@ If you want Claude Code to query the test database directly:
 
 ### Load Test Threshold Failure
 → Architecture under stress. Check:
-1. Railway CPU/memory (was it throttled?)
+1. Backend host CPU/memory (was it throttled?)
 2. Neon connection pool exhaustion (check `pg_stat_activity`)
 3. Go heap size (is it growing linearly? goroutine leak?)
 4. Adapter rate limits (GitHub 5000 req/hr per token)

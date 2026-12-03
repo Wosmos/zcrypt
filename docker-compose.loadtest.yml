@@ -1,5 +1,5 @@
-# Dockerized load-testing sandbox: approximates Railway (backend) + a
-# Vercel-like production build (frontend, optional) so tests/load/k6/*.js can
+# Dockerized load-testing sandbox: approximates the production backend host + a
+# production build of the frontend (optional) so tests/load/k6/*.js can
 # run stress/soak scenarios without ever touching the real Neon DB or a real
 # GitHub/GitLab/HuggingFace/Telegram account. See docs/load-tests-README.md.
 #
