@@ -180,6 +180,16 @@ export function PageShell({ children }: { children: ReactNode }) {
   return <div className="animate-fade-in space-y-6">{children}</div>;
 }
 
+export function SpaceLoadError({ crumbs }: { crumbs: Crumb[] }) {
+  const t = useTranslations("spaces");
+  return (
+    <PageShell>
+      <SpaceBreadcrumb crumbs={crumbs} />
+      <Notice tone="error">{t("shared.loadSpaceError")}</Notice>
+    </PageShell>
+  );
+}
+
 export function Notice({
   tone = "info",
   children,
