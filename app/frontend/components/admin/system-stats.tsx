@@ -3,7 +3,7 @@
 import { adminUserHref } from "@/lib/admin-routes";
 import { useTranslations } from "next-intl";
 import { useState, useRef, useEffect } from "react";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { AlertTriangle, ChevronDown } from "@/lib/icons";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { BottomSheet } from "@/components/ui/bottom-sheet";

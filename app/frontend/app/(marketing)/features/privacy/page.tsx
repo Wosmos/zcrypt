@@ -1,5 +1,5 @@
 import { pageMetadata } from "@/lib/page-metadata";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import {
   ArrowRight,
   Eye,

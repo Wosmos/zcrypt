@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { groupSlug, navSlug } from "@/components/docs/nav-keys";

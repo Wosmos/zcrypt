@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { cn } from "@/lib/utils";
 import { T } from "@/components/i18n/t";
 import { ArrowRight, Link2 } from "@/lib/icons";

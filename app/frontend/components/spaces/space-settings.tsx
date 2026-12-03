@@ -2,7 +2,7 @@
 
 import { spaceHref } from "@/lib/space-routes";
 import { useSpaceId } from "@/hooks/useSpaceId";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { spaceKeysReady, useVaultReady } from "@/components/spaces/use-vault-ready";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";

@@ -1,7 +1,7 @@
 import { GITHUB_REPO } from "@/lib/config";
 import { pageMetadata } from "@/lib/page-metadata";
 import type { ComponentType } from "react";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import {
   ExternalLink,
   Rocket,

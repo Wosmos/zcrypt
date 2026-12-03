@@ -1,7 +1,7 @@
 "use client";
 
 import { useTheme } from "@/components/providers/theme-provider";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { useTranslations } from "next-intl";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";

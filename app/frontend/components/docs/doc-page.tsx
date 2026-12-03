@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { docsNav, type DocsNavLink } from "@/lib/data";
 import { BreadcrumbJsonLd, TechArticleJsonLd } from "@/components/seo/json-ld";
 import { DocToc, type TocItem } from "@/components/docs/doc-toc";

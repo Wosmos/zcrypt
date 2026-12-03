@@ -1,5 +1,5 @@
 import { pageMetadata } from "@/lib/page-metadata";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { Check, Github, ShieldCheck } from "@/lib/icons";
 import { GITHUB_REPO, desktopEngine } from "@/lib/data";
 import { SoftwareApplicationJsonLd, BreadcrumbJsonLd } from "@/components/seo/json-ld";

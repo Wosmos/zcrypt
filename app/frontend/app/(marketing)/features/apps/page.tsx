@@ -1,5 +1,5 @@
 import { pageMetadata } from "@/lib/page-metadata";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { ArrowRight, Globe, Monitor, Smartphone, ShieldCheck, Server, Check } from "@/lib/icons";
 import { FeatureFooter } from "@/components/marketing/features/feature-footer";
 import { FeatureHero } from "@/components/marketing/features/feature-hero";

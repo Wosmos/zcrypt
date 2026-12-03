@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { useAuthStore } from "@/store/auth";
 import { Role } from "@/types";
 import { cn } from "@/lib/utils";

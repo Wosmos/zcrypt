@@ -1,5 +1,5 @@
 import { pageMetadata } from "@/lib/page-metadata";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { ArrowUpRight } from "@/lib/icons";
 import { ProseSection, PullQuote, ReadingPage, proseBody } from "@/components/marketing/prose";
 import { Section } from "@/components/marketing/section-reveal";

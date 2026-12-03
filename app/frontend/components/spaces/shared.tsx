@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { useTranslations } from "next-intl";
 import { createElement, useEffect, useState, type ReactNode, type RefObject } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";

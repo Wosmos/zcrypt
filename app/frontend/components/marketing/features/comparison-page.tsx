@@ -1,7 +1,7 @@
 import "@/components/marketing/landing/base.css";
 import "./comparison.css";
 import type { ComponentType } from "react";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { ArrowRight, Shield } from "@/lib/icons";
 import { BreadcrumbJsonLd } from "@/components/seo/json-ld";
 import { PageHero } from "@/components/marketing/ui/page-hero";

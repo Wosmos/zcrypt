@@ -1,7 +1,7 @@
 "use client";
 
 import { spaceHref } from "@/lib/space-routes";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { useTranslations } from "next-intl";
 import type { HTMLAttributes } from "react";
 import { motion } from "motion/react";

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import * as SheetPrimitive from "@radix-ui/react-dialog";

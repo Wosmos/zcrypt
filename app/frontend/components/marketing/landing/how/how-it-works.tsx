@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { useRef } from "react";
 import { T } from "@/components/i18n/t";
 import { MOTION_REDUCE, ScrollTrigger, gsap, useGSAP } from "@/components/marketing/landing/gsap";
