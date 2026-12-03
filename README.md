@@ -206,7 +206,7 @@ iOS compiles but is not yet built in CI. It is in development.
 
 | Layer | Technology |
 | ----- | ---------- |
-| Web frontend | Next.js 16, React 19, TypeScript, Tailwind CSS, Zustand 5, Motion 12 |
+| Web frontend | Next.js 16, React 19, TypeScript, Tailwind CSS, Zustand 5, Motion 14 |
 | Client core | Rust (`zcrypt-core`): crypto, zstd, chunk pipeline, SQLite ledger, platform adapters |
 | Desktop / mobile | Tauri v2 (Rust core embedded in-process) |
 | Backend | Go 1.26, stdlib `net/http` (no framework), pgxpool |

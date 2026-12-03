@@ -20,7 +20,7 @@ const isTauriExport = process.env.NEXT_OUTPUT_EXPORT === "1";
 //    nonce + 'strict-dynamic' policy is the stronger web-only follow-up.
 //  - 'wasm-unsafe-eval' is required by the zstd + sql.js WebAssembly modules.
 //  - connect-src must include the cross-origin API + its WebSocket origin
-//    (device-to-device transfer) + Vercel analytics + the Telegram Bot API
+//    (device-to-device transfer) + Cloudflare Web Analytics + the Telegram Bot API
 //    (reachability check and direct uploads to the user's own bot) + the
 //    Hugging Face LFS bucket that presigned direct uploads PUT to.
 //    data: is for the zstd module, which fetches its embedded wasm first.
@@ -71,7 +71,7 @@ const nextConfig: NextConfig = {
     "js",
   ],
   // Zero-knowledge: every image the app renders is a client-side blob: object
-  // URL or a canvas-generated data: URI holding DECRYPTED plaintext. The Vercel
+  // URL or a canvas-generated data: URI holding DECRYPTED plaintext. A hosted
   // image optimizer can neither fetch those (they only exist in the browser) nor
   // be trusted with plaintext (it's a third-party server, routing previews
   // through it would break the zero-knowledge model). The Tauri static export

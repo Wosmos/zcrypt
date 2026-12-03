@@ -74,8 +74,8 @@ Running `stress.js`/`soak.js` needs somewhere safe to point them: not a bare
 `go run .` (unrealistic resource limits) and never real production, since
 that means real GitHub/GitLab/HuggingFace/Telegram accounts and the real
 Neon DB. `docker-compose.loadtest.yml` gives you a disposable stack that
-approximates the production backend host (resource-capped) + a Vercel-like production
-build (frontend, optional) and swaps every real storage platform for a
+approximates the production backend host (resource-capped) + a production
+build of the frontend (optional) and swaps every real storage platform for a
 disk-backed `mock` adapter (`app/backend/adapters/mock.go`) that's only
 reachable when `ZCRYPT_ENABLE_MOCK_ADAPTER=true` is explicitly set — unset
 (the default, and required in real prod) rejects `"mock"` exactly like any

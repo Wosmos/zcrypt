@@ -45,9 +45,9 @@ Clients                         Backend (Go / Docker)          Storage
 
 | Layer       | Technology                                                          |
 | ----------- | ------------------------------------------------------------------ |
-| Frontend    | Next.js 16, React 19, TypeScript, Tailwind, Zustand 5, motion 12    |
+| Frontend    | Next.js 16, React 19, TypeScript, Tailwind, Zustand 5, motion 14    |
 | Icons       | Hugeicons (barrel at `app/frontend/lib/icons.tsx`)                  |
-| Backend     | Go 1.26 (`toolchain go1.26.6`), stdlib `net/http`, pgxpool         |
+| Backend     | Go 1.26 (`toolchain go1.27.4`), stdlib `net/http`, pgxpool         |
 | Database    | PostgreSQL; raw SQL, no ORM; UUID PKs (`gen_random_uuid()`)         |
 | Crypto      | AES-256-GCM, PBKDF2-SHA256 (600k), HKDF per-user KEK, X25519 ECIES  |
 | Compression | zstd: client-side in the browser                                   |

@@ -1,7 +1,7 @@
 # Load-testing sandbox only (docker-compose.loadtest.yml, profile "full").
 # k6 never hits this container directly (it only talks to the backend), so
 # this exists purely for manual "does the prod build even serve" sanity
-# checks against a Vercel-like production build -- next start, not next dev.
+# checks against a production build -- next start, not next dev.
 FROM oven/bun:1 AS builder
 WORKDIR /app
 COPY package.json bun.lock* ./
