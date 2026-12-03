@@ -6,7 +6,7 @@
 
 Your files are split into chunks, and each chunk is compressed and encrypted, _on your device_ before anything moves. The server never sees your passphrase. The storage platforms never see your plaintext. zcrypt is free and open source. There are no paid tiers.
 
-**Current version: 0.2.0** ([release notes](docs/releases/0.2.0.md))
+[![Latest release](https://img.shields.io/github/v/release/Wosmos/zcrypt)](https://github.com/Wosmos/zcrypt/releases/latest) ([what changed](https://zcrypt.cloud/changelog))
 
 [Report a vulnerability](docs/SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Support](SUPPORT.md) · [Changelog](CHANGELOG.md)
 
