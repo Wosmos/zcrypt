@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useMemo, type ComponentType } from "react";
 import { useTranslations } from "next-intl";

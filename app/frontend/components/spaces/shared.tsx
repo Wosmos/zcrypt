@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { useTranslations } from "next-intl";
 import { createElement, useEffect, useState, type ReactNode, type RefObject } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -178,6 +178,16 @@ export function ShortcutsHelp({
 
 export function PageShell({ children }: { children: ReactNode }) {
   return <div className="animate-fade-in space-y-6">{children}</div>;
+}
+
+export function SpaceLoadError({ crumbs }: { crumbs: Crumb[] }) {
+  const t = useTranslations("spaces");
+  return (
+    <PageShell>
+      <SpaceBreadcrumb crumbs={crumbs} />
+      <Notice tone="error">{t("shared.loadSpaceError")}</Notice>
+    </PageShell>
+  );
 }
 
 export function Notice({

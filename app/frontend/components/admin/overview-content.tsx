@@ -1,7 +1,7 @@
 "use client";
 
 import { adminUserHref } from "@/lib/admin-routes";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { useTranslations } from "next-intl";
 import { useState, type ComponentType, type ReactNode } from "react";
 import {

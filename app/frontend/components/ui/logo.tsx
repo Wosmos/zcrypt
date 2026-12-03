@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { cn } from "@/lib/utils";
 
 /**

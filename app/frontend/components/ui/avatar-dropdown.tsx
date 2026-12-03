@@ -28,7 +28,7 @@ import { BugReportDialog } from "@/components/feedback/bug-report-dialog";
 import { ReviewDialog } from "@/components/feedback/review-dialog";
 import { UserAvatar, useCurrentUserAvatar } from "@/components/ui/user-avatar";
 import { showsAdmin } from "@/lib/build-target";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { Switch } from "@/components/ui/switch";
 
 export function AvatarDropdown() {

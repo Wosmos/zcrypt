@@ -3,7 +3,7 @@
 import { Banner } from "@/components/ui/banner";
 import { spaceHref } from "@/lib/space-routes";
 import { useSpaceId } from "@/hooks/useSpaceId";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { useVaultReady } from "@/components/spaces/use-vault-ready";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";

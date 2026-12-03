@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { ArrowRight } from "@/lib/icons";
 import { cn } from "@/lib/utils";
 import { SectionHead, headId } from "@/components/marketing/landing/section-head";

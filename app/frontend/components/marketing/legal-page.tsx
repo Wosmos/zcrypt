@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { T } from "@/components/i18n/t";
 import { ReadingPage, proseLink } from "@/components/marketing/prose";
 import { ClosingCta } from "@/components/marketing/landing/closing-cta";

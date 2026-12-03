@@ -2,7 +2,7 @@
 
 import { spaceHref } from "@/lib/space-routes";
 import { useSpaceId } from "@/hooks/useSpaceId";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { useTranslations } from "next-intl";
 import { SpaceAddStatus, type FileMetadata } from "@/types";
 import { useVaultReady } from "@/components/spaces/use-vault-ready";
@@ -17,7 +17,13 @@ import { Button, buttonClass } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FilePicker } from "@/components/spaces/file-picker";
-import { Notice, PageShell, ShortcutsHelp, SpaceBreadcrumb } from "@/components/spaces/shared";
+import {
+  Notice,
+  PageShell,
+  ShortcutsHelp,
+  SpaceBreadcrumb,
+  SpaceLoadError,
+} from "@/components/spaces/shared";
 import { useSpaceDetail } from "@/components/spaces/use-space";
 
 const NO_FILES: FileMetadata[] = [];
@@ -75,12 +81,7 @@ export function SpaceAdd() {
   }
 
   if (!detail || !perms) {
-    return (
-      <PageShell>
-        <SpaceBreadcrumb crumbs={crumbs} />
-        <Notice tone="error">{t("shared.loadSpaceError")}</Notice>
-      </PageShell>
-    );
+    return <SpaceLoadError crumbs={crumbs} />;
   }
 
   const blockedReason = !perms.editFiles

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { T } from "@/components/i18n/t";
 import { pillClass } from "@/components/marketing/ui/pill-link";
 import { cn } from "@/lib/utils";

@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { resolveRouteId } from "@/lib/route-shell";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import {
   adminGetPlans,
   adminGetUserJourney,

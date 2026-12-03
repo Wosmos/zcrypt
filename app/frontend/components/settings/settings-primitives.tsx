@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { PageHeader } from "@/components/ui/page-header";
 import { ArrowLeft, ChevronRight } from "@/lib/icons";
 import { cn } from "@/lib/utils";

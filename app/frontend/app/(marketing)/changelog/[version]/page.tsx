@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { notFound } from "next/navigation";
 import { PageHero } from "@/components/marketing/ui/page-hero";
 import { T } from "@/components/i18n/t";

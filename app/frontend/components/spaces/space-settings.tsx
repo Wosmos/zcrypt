@@ -2,7 +2,7 @@
 
 import { spaceHref } from "@/lib/space-routes";
 import { useSpaceId } from "@/hooks/useSpaceId";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { spaceKeysReady, useVaultReady } from "@/components/spaces/use-vault-ready";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -34,7 +34,7 @@ import {
 } from "@/components/spaces/invites";
 import { PendingBadge, RoleBadge } from "@/components/spaces/space-ui";
 import { UserAvatar } from "@/components/ui/user-avatar";
-import { Notice, PageShell, SpaceBreadcrumb } from "@/components/spaces/shared";
+import { Notice, PageShell, SpaceBreadcrumb, SpaceLoadError } from "@/components/spaces/shared";
 import {
   patchSpace,
   refreshSpace,
@@ -268,12 +268,7 @@ export function SpaceSettings() {
     );
   }
   if (!detail || !perms) {
-    return (
-      <PageShell>
-        <SpaceBreadcrumb crumbs={crumbs} />
-        <Notice tone="error">{t("shared.loadSpaceError")}</Notice>
-      </PageShell>
-    );
+    return <SpaceLoadError crumbs={crumbs} />;
   }
 
   const d: SharedVaultDetail = detail;

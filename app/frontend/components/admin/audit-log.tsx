@@ -3,7 +3,7 @@
 import { adminUserHref } from "@/lib/admin-routes";
 import { useTranslations } from "next-intl";
 import { useState, useCallback } from "react";
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { adminGetAuditLog, type AdminAuditResponse } from "@/lib/api";
 import { useAdminQuery } from "@/hooks/useAdminGuardedFetch";
 import { useAdminList } from "@/hooks/useAdminList";

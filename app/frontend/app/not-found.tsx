@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { IntentLink as Link } from "@/components/ui/intent-link";
 import { ArrowRight, Home } from "@/lib/icons";
 import { Logo } from "@/components/ui/logo";
 import { T } from "@/components/i18n/t";

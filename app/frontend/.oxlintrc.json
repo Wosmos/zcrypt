@@ -45,7 +45,26 @@
     "react/refs": "warn",
     "react/static-components": "warn",
     "react/purity": "warn",
-    "react/immutability": "warn"
+    "react/immutability": "warn",
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "name": "next/link",
+            "message": "Use IntentLink from @/components/ui/intent-link: it prefetches on hover, not on scroll."
+          }
+        ]
+      }
+    ]
   },
-  "ignorePatterns": [".next/**", ".next-export/**", "node_modules/**", "out/**"]
+  "ignorePatterns": [".next/**", ".next-export/**", "node_modules/**", "out/**"],
+  "overrides": [
+    {
+      "files": ["components/ui/intent-link.tsx", "**/*.test.ts", "**/*.test.tsx"],
+      "rules": {
+        "no-restricted-imports": "off"
+      }
+    }
+  ]
 }
