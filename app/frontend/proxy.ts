@@ -13,8 +13,7 @@ const onCloudflare = () =>
   typeof navigator !== "undefined" && navigator.userAgent === "Cloudflare-Workers";
 
 // The /api rewrite forwards native-app calls to the backend. The shared secret
-// lets the backend trust who the caller is: X-Vercel-Forwarded-For on Vercel,
-// and the X-Zcrypt-Visitor-* headers set here on Cloudflare.
+// lets the backend trust the X-Zcrypt-Visitor-* headers set here on Cloudflare.
 export function proxy(request: NextRequest) {
   const secret = process.env.ZCRYPT_PROXY_SECRET;
   if (!secret) return NextResponse.next();

@@ -24,10 +24,9 @@ func (s *Server) HandleGeoCountry(w http.ResponseWriter, r *http.Request) {
 
 // visitorLocation places the person behind a request: the edge's own
 // location headers when it sent them, otherwise a lookup of their address in
-// the local database. A request relayed by the site's Vercel proxy (the
-// desktop and Android apps, /dl installers) reaches us from Vercel's address,
-// so the person's address is taken from the header Vercel adds. That header
-// only steers the location, never rate limits or audit addresses.
+// the local database. A request relayed by the site's Worker (the desktop and
+// Android apps, /dl installers) reaches us from the Worker's address, so the
+// location and address it names for the person are used instead.
 func (s *Server) visitorLocation(r *http.Request) types.GeoLocation {
 	if s.viaOwnProxy(r) {
 		if loc := proxiedLocation(r); loc.Country != "" {
@@ -38,9 +37,6 @@ func (s *Server) visitorLocation(r *http.Request) types.GeoLocation {
 		return loc
 	}
 	ip := s.clientIP(r)
-	if fwd := firstForwarded(r.Header.Get("X-Vercel-Forwarded-For")); fwd != "" {
-		ip = fwd
-	}
 	if fwd := s.proxiedVisitorIP(r); fwd != "" {
 		ip = fwd
 	}
@@ -60,14 +56,10 @@ func firstForwarded(v string) string {
 	return ""
 }
 
-// visitorCountry prefers Vercel's header: it is only present when the request
-// came through the site's /api proxy (the desktop and Android apps), and then
-// Cloudflare's header describes Vercel's egress, not the person.
+// visitorCountry is the country Cloudflare attached to a direct request.
 func visitorCountry(r *http.Request) string {
-	for _, h := range []string{"X-Vercel-IP-Country", "CF-IPCountry"} {
-		if c := strings.ToUpper(strings.TrimSpace(r.Header.Get(h))); isCountryCode(c) {
-			return c
-		}
+	if c := strings.ToUpper(strings.TrimSpace(r.Header.Get("CF-IPCountry"))); isCountryCode(c) {
+		return c
 	}
 	return ""
 }
@@ -78,15 +70,15 @@ const (
 )
 
 // edgeLocation reports the country, region and city the edge attached to
-// the request. Vercel URL-encodes the city; Cloudflare sends these only with
-// its visitor-location transform enabled. Region and city are free text from
+// the request. Cloudflare sends region and city only with its
+// visitor-location transform enabled. Region and city are free text from
 // a header, so they are decoded, stripped of control characters and capped
 // before anything stores them.
 func edgeLocation(r *http.Request) types.GeoLocation {
 	return types.GeoLocation{
 		Country: visitorCountry(r),
-		Region:  geoHeader(r, maxRegionRunes, "X-Vercel-IP-Country-Region", "CF-Region-Code", "CF-Region"),
-		City:    geoHeader(r, maxCityRunes, "X-Vercel-IP-City", "CF-IPCity"),
+		Region:  geoHeader(r, maxRegionRunes, "CF-Region-Code", "CF-Region"),
+		City:    geoHeader(r, maxCityRunes, "CF-IPCity"),
 	}
 }
 

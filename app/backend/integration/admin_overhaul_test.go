@@ -87,7 +87,7 @@ func adminOverhaulFixture(t *testing.T) (*testServer, string, string, string) {
 	adminToken := ts.loginToken(adminEmail, pass)
 
 	places := []map[string]string{
-		{"X-Vercel-IP-Country": "DE", "X-Vercel-IP-Country-Region": "BE", "X-Vercel-IP-City": "Berlin"},
+		{"CF-IPCountry": "DE", "CF-Region-Code": "BE", "CF-IPCity": "Berlin"},
 		{"CF-IPCountry": "PK", "CF-IPCity": "Lahore"},
 		{},
 	}

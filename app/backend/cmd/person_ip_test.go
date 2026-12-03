@@ -7,14 +7,14 @@ import (
 	"github.com/zcrypt/zcrypt/config"
 )
 
-func TestPersonIPTrustsForwardedHeaderOnlyWithProxySecret(t *testing.T) {
+func TestPersonIPIgnoresVercelForwardedHeader(t *testing.T) {
 	cases := []struct {
 		name     string
 		secret   string
 		sent     string
 		wantFrom string
 	}{
-		{"matching secret", "s3cret", "s3cret", "198.51.100.8"},
+		{"matching secret", "s3cret", "s3cret", "203.0.113.9"},
 		{"wrong secret", "s3cret", "nope", "203.0.113.9"},
 		{"no secret sent", "s3cret", "", "203.0.113.9"},
 		{"secret unset on the server", "", "", "203.0.113.9"},

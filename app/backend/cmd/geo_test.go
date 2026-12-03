@@ -18,9 +18,8 @@ func TestVisitorCountry(t *testing.T) {
 		want    string
 	}{
 		{map[string]string{"CF-IPCountry": "ae"}, "AE"},
-		{map[string]string{"X-Vercel-IP-Country": "PK"}, "PK"},
-		{map[string]string{"CF-IPCountry": "US", "X-Vercel-IP-Country": "DE"}, "DE"},
-		{map[string]string{"CF-IPCountry": "DE", "X-Vercel-IP-Country": "zz1"}, "DE"},
+		{map[string]string{"X-Vercel-IP-Country": "PK"}, ""},
+		{map[string]string{"CF-IPCountry": "US", "X-Vercel-IP-Country": "DE"}, "US"},
 		{map[string]string{"CF-IPCountry": "XX"}, ""},
 		{map[string]string{"CF-IPCountry": "T1"}, ""},
 		{map[string]string{"CF-IPCountry": "<script>"}, ""},
@@ -39,9 +38,9 @@ func TestVisitorCountry(t *testing.T) {
 
 func TestVisitorLocation(t *testing.T) {
 	r := httptest.NewRequest("GET", "/", nil)
-	r.Header.Set("X-Vercel-IP-Country", "br")
-	r.Header.Set("X-Vercel-IP-Country-Region", " SP ")
-	r.Header.Set("X-Vercel-IP-City", "S%C3%A3o%20Paulo")
+	r.Header.Set("CF-IPCountry", "br")
+	r.Header.Set("CF-Region-Code", " SP ")
+	r.Header.Set("CF-IPCity", "S%C3%A3o%20Paulo")
 	got := edgeLocation(r)
 	if got.Country != "BR" || got.Region != "SP" || got.City != "São Paulo" {
 		t.Fatalf("got %+v", got)
@@ -126,7 +125,7 @@ func TestServerVisitorLocation(t *testing.T) {
 	s := &Server{cfg: &config.Config{ClientIPHeader: "X-Real-IP"}}
 
 	r := httptest.NewRequest("GET", "/", nil)
-	r.Header.Set("X-Vercel-IP-Country", "PK")
+	r.Header.Set("CF-IPCountry", "PK")
 	r.Header.Set("X-Real-IP", "8.8.8.8")
 	if got := s.visitorLocation(r); got.Country != "PK" {
 		t.Errorf("edge header ignored: %+v", got)
@@ -153,10 +152,8 @@ func TestServerVisitorLocation(t *testing.T) {
 		t.Errorf("8.8.8.8 placed in %+v, want US", got)
 	}
 	r.Header.Set("X-Vercel-Forwarded-For", "1.1.1.1")
-	via := s.visitorLocation(r)
-	direct := s.geo.Lookup("1.1.1.1")
-	if via.Country != direct.Country {
-		t.Errorf("proxied request placed in %+v, want %+v", via, direct)
+	if got := s.visitorLocation(r); got.Country != "US" {
+		t.Errorf("a forged forwarded address moved the request to %+v", got)
 	}
 }
 
