@@ -147,11 +147,7 @@ func (t *TelegramAdapter) Upload(ctx context.Context, repo string, chunk types.C
 }
 
 func (t *TelegramAdapter) Download(ctx context.Context, ref types.ChunkRef) ([]byte, error) {
-	var buf bytes.Buffer
-	if _, err := t.DownloadTo(ctx, ref, &buf); err != nil {
-		return nil, err
-	}
-	return buf.Bytes(), nil
+	return downloadViaStream(ctx, t, ref)
 }
 
 // DownloadTo streams every part of a chunk into w in order as the bytes
@@ -362,35 +358,42 @@ func (t *TelegramAdapter) sendDocumentWithRetry(ctx context.Context, data []byte
 	return 0, "", fmt.Errorf("sendDocument after %d retries: %w", telegramMaxRetries, lastErr)
 }
 
+// documentBody frames data as a sendDocument form without copying it: only
+// the form fields and part headers before it and the closing boundary after it
+// are built in memory.
+func documentBody(chatID, filename string, data []byte) (io.Reader, string, int64, error) {
+	var frame bytes.Buffer
+	w := multipart.NewWriter(&frame)
+	if err := w.WriteField("chat_id", chatID); err != nil {
+		return nil, "", 0, fmt.Errorf("write chat_id: %w", err)
+	}
+	if err := w.WriteField("disable_notification", "true"); err != nil {
+		return nil, "", 0, fmt.Errorf("write disable_notification: %w", err)
+	}
+	if _, err := w.CreateFormFile("document", filename); err != nil {
+		return nil, "", 0, fmt.Errorf("create form file: %w", err)
+	}
+	head := frame.Len()
+	if err := w.Close(); err != nil {
+		return nil, "", 0, fmt.Errorf("close multipart: %w", err)
+	}
+	framing := frame.Bytes()
+	body := io.MultiReader(bytes.NewReader(framing[:head]), bytes.NewReader(data), bytes.NewReader(framing[head:]))
+	return body, w.FormDataContentType(), int64(len(framing) + len(data)), nil
+}
+
 // sendDocument uploads a file as a document to the chat.
 func (t *TelegramAdapter) sendDocument(ctx context.Context, data []byte, filename string) (int64, string, error) {
-	var buf bytes.Buffer
-	w := multipart.NewWriter(&buf)
-
-	if err := w.WriteField("chat_id", t.chatID); err != nil {
-		return 0, "", fmt.Errorf("write chat_id: %w", err)
-	}
-	// Suppress notifications to avoid spam
-	if err := w.WriteField("disable_notification", "true"); err != nil {
-		return 0, "", fmt.Errorf("write disable_notification: %w", err)
-	}
-
-	part, err := w.CreateFormFile("document", filename)
+	form, contentType, size, err := documentBody(t.chatID, filename, data)
 	if err != nil {
-		return 0, "", fmt.Errorf("create form file: %w", err)
+		return 0, "", err
 	}
-	if _, err := part.Write(data); err != nil {
-		return 0, "", fmt.Errorf("write file data: %w", err)
-	}
-	if err := w.Close(); err != nil {
-		return 0, "", fmt.Errorf("close multipart: %w", err)
-	}
-
-	req, err := http.NewRequestWithContext(ctx, "POST", t.apiURL("sendDocument"), &buf)
+	req, err := http.NewRequestWithContext(ctx, "POST", t.apiURL("sendDocument"), form)
 	if err != nil {
 		return 0, "", fmt.Errorf("create request: %w", err)
 	}
-	req.Header.Set("Content-Type", w.FormDataContentType())
+	req.ContentLength = size
+	req.Header.Set("Content-Type", contentType)
 
 	resp, err := t.do(req)
 	if err != nil {

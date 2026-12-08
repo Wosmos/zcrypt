@@ -540,13 +540,16 @@ func (s *Server) sweepOrphanedStagingFiles(ctx context.Context) {
 		log.Printf("cleanup: staging sweeper: staging dir: %v", err)
 		return
 	}
+	const minAge = time.Hour
+	if n := sweepReceiveTemps(stagingDir, minAge); n > 0 {
+		log.Printf("cleanup: staging sweeper removed %d abandoned chunk bodies", n)
+	}
 	entries, err := os.ReadDir(stagingDir)
 	if err != nil {
 		log.Printf("cleanup: staging sweeper: read dir: %v", err)
 		return
 	}
 
-	const minAge = time.Hour
 	var ids []string
 	for _, e := range entries {
 		if e.IsDir() || !strings.HasSuffix(e.Name(), ".enc") {

@@ -2,13 +2,10 @@ package cmd
 
 import (
 	"context"
-	"crypto/sha256"
 	"encoding/base64"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"log"
 	"net/http"
 	"os"
@@ -141,10 +138,9 @@ func writeSharedStorageFull(w http.ResponseWriter, userID string, used, quota, n
 	})
 }
 
-// chunkUploadSem limits concurrent chunk uploads being processed server-wide.
-// Each chunk can use ~35MB (raw data + base64 for GitHub API), so 10 concurrent = ~350MB.
-// Suitable for containers with 1-4GB RAM. For direct upload platforms (HuggingFace),
-// the data never passes through the server so this only applies to relay uploads (GitHub).
+// chunkUploadSem limits chunk uploads processed at once server-wide, once
+// their bodies are on disk. Send chunks are loaded into memory while they hold
+// a slot, so it also bounds that.
 var chunkUploadSem = make(chan struct{}, 10)
 
 // repoUploadSems limits concurrent relay uploads per repository.
@@ -546,24 +542,34 @@ func (s *Server) HandleChunkUpload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Read chunk body
-	data, err := io.ReadAll(io.LimitReader(r.Body, int64(maxChunkSize)))
+	stagingDir, err := config.StagingDir()
 	if err != nil {
+		log.Printf("upload: staging dir failed: %v", err)
+		http.Error(w, `{"error":"upload failed"}`, http.StatusInternalServerError)
+		return
+	}
+	received, err := receiveChunk(r.Body, stagingDir, int64(maxChunkSize))
+	if errors.Is(err, errChunkRead) {
 		http.Error(w, `{"error":"failed to read chunk data"}`, http.StatusBadRequest)
 		return
 	}
+	if err != nil {
+		log.Printf("upload: receive chunk failed: %v", err)
+		http.Error(w, `{"error":"upload failed"}`, http.StatusInternalServerError)
+		return
+	}
+	defer received.discard()
+	size := received.size
 
-	if len(data) < 28 { // minimum: 12B IV + 16B tag
+	if size < 28 { // minimum: 12B IV + 16B tag
 		http.Error(w, `{"error":"chunk too small"}`, http.StatusBadRequest)
 		return
 	}
-	if !s.chunkFitsDeclaredSize(w, r, session, int64(len(data))) {
+	if !s.chunkFitsDeclaredSize(w, r, session, size) {
 		return
 	}
 
-	// Verify SHA-256
-	hash := sha256.Sum256(data)
-	actualHash := hex.EncodeToString(hash[:])
+	actualHash := received.sha256
 	if actualHash != expectedHash {
 		http.Error(w, `{"error":"chunk hash mismatch"}`, http.StatusBadRequest)
 		return
@@ -586,15 +592,9 @@ func (s *Server) HandleChunkUpload(w http.ResponseWriter, r *http.Request) {
 		}
 		chunkID = restore.ChunkID
 	}
-	// Write chunk data to staging dir (survives server restarts)
-	stagingDir, err := config.StagingDir()
-	if err != nil {
-		log.Printf("upload: staging dir failed: %v", err)
-		http.Error(w, `{"error":"upload failed"}`, http.StatusInternalServerError)
-		return
-	}
+	// Move the chunk into staging (survives server restarts)
 	stagingPath := filepath.Join(stagingDir, chunkID+".enc")
-	if err := os.WriteFile(stagingPath, data, 0600); err != nil {
+	if err := os.Rename(received.path, stagingPath); err != nil {
 		log.Printf("upload: write staging file failed: %v", err)
 		http.Error(w, `{"error":"upload failed"}`, http.StatusInternalServerError)
 		return
@@ -614,7 +614,7 @@ func (s *Server) HandleChunkUpload(w http.ResponseWriter, r *http.Request) {
 		ChunkID:    chunkID,
 		FileID:     session.FileID,
 		Index:      chunkIndex,
-		Size:       int64(len(data)),
+		Size:       size,
 		SHA256:     actualHash,
 		Platform:   session.Platform,
 		Account:    session.Account,
@@ -647,7 +647,7 @@ func (s *Server) HandleChunkUpload(w http.ResponseWriter, r *http.Request) {
 		} else {
 			uploadedCount = c
 		}
-		s.recordRelay(ctx, userID, int64(len(data)), 0)
+		s.recordRelay(ctx, userID, size, 0)
 	}
 
 	// Emit progress
@@ -657,7 +657,7 @@ func (s *Server) HandleChunkUpload(w http.ResponseWriter, r *http.Request) {
 		UserID:         userID,
 		Stage:          fmt.Sprintf("uploading chunk %d/%d", chunkIndex+1, session.ChunkCount),
 		Percent:        percent,
-		BytesProcessed: int64(len(data)),
+		BytesProcessed: size,
 		TotalBytes:     session.OriginalSize,
 	})
 

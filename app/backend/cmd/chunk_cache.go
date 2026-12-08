@@ -3,6 +3,7 @@ package cmd
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"os"
 	"path/filepath"
 	"sort"
@@ -33,31 +34,32 @@ func chunkCacheBudget() int64 {
 	return defaultChunkCacheBytes
 }
 
-// readCachedChunk returns the cached ciphertext for a chunk, or nil on any
-// miss/error. An entry whose bytes don't hash to the chunk's recorded SHA-256 is
-// deleted and treated as a miss, so a corrupt entry can't be served (as
-// immutable) forever. A hit bumps the file's mtime so the sweep evicts LRU-ish.
-func readCachedChunk(chunkID, wantSHA256 string) []byte {
+// openCachedChunk opens the cached ciphertext for a chunk, or returns nil on
+// any miss/error. An entry whose bytes don't hash to the chunk's recorded
+// SHA-256 is deleted and treated as a miss, so a corrupt entry can't be served
+// (as immutable) forever. A hit bumps the file's mtime so the sweep evicts
+// LRU-ish. The hash is checked by streaming, never by loading the chunk.
+func openCachedChunk(chunkID, wantSHA256 string) (*os.File, int64) {
 	dir, err := config.ChunkCacheDir()
 	if err != nil {
-		return nil
+		return nil, 0
 	}
-	return readCachedChunkIn(dir, chunkID, wantSHA256)
+	return openCachedChunkIn(dir, chunkID, wantSHA256)
 }
 
-func readCachedChunkIn(dir, chunkID, wantSHA256 string) []byte {
+func openCachedChunkIn(dir, chunkID, wantSHA256 string) (*os.File, int64) {
 	path := filepath.Join(dir, filepath.Base(chunkID)+".enc")
-	data, err := os.ReadFile(filepath.Clean(path))
-	if err != nil {
-		return nil
+	if _, err := os.Stat(path); err != nil {
+		return nil, 0
 	}
-	if !chunkHashMatches(data, wantSHA256) {
+	f, n, err := openVerifiedChunk(path, wantSHA256)
+	if err != nil {
 		_ = os.Remove(path)
-		return nil
+		return nil, 0
 	}
 	now := time.Now()
 	_ = os.Chtimes(path, now, now)
-	return data
+	return f, n
 }
 
 // writeCachedChunk stores downloaded ciphertext, then sweeps the cache if it
@@ -154,6 +156,29 @@ func (c *chunkCacheWriter) commit() {
 		return
 	}
 	sweepChunkCache(c.dir, chunkCacheBudget())
+}
+
+// commitAndOpen moves verified bytes into place and returns them opened for
+// reading. The file is opened before the rename, so a sweep racing the commit
+// can't take it away mid-serve.
+func (c *chunkCacheWriter) commitAndOpen() (*os.File, int64, error) {
+	if c == nil || c.failed {
+		c.discard()
+		return nil, 0, errors.New("chunk cache unavailable")
+	}
+	f, err := os.Open(c.f.Name())
+	if err != nil {
+		c.discard()
+		return nil, 0, err
+	}
+	info, err := c.f.Stat()
+	if err != nil {
+		_ = f.Close()
+		c.discard()
+		return nil, 0, err
+	}
+	c.commit()
+	return f, info.Size(), nil
 }
 
 // discard drops a partial or unverified chunk.

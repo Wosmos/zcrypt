@@ -169,6 +169,23 @@ func (g *GithubAdapter) Upload(ctx context.Context, repo string, chunk types.Chu
 }
 
 func (g *GithubAdapter) Download(ctx context.Context, ref types.ChunkRef) ([]byte, error) {
+	return downloadViaStream(ctx, g, ref)
+}
+
+// DownloadTo streams a chunk into w as it arrives.
+func (g *GithubAdapter) DownloadTo(ctx context.Context, ref types.ChunkRef, w io.Writer) (int64, error) {
+	body, err := g.open(ctx, ref)
+	if err != nil {
+		return 0, err
+	}
+	n, err := copyBody(w, body)
+	if err != nil {
+		return n, fmt.Errorf("read download body: %w", err)
+	}
+	return n, nil
+}
+
+func (g *GithubAdapter) open(ctx context.Context, ref types.ChunkRef) (io.ReadCloser, error) {
 	owner, repoName := g.parseRepo(ref.Repo)
 
 	// Use raw.githubusercontent.com directly: single request, no size limit,
@@ -188,21 +205,14 @@ func (g *GithubAdapter) Download(ctx context.Context, ref types.ChunkRef) ([]byt
 	if err != nil {
 		return nil, fmt.Errorf("download file: %w", err)
 	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode == http.StatusNotFound {
-		return nil, fmt.Errorf("download chunk: GET %s: %w", rawURL, ErrNotFound)
-	}
 	if resp.StatusCode != http.StatusOK {
+		_ = resp.Body.Close()
+		if resp.StatusCode == http.StatusNotFound {
+			return nil, fmt.Errorf("download chunk: GET %s: %w", rawURL, ErrNotFound)
+		}
 		return nil, fmt.Errorf("download chunk: GET %s: %d %s", rawURL, resp.StatusCode, resp.Status)
 	}
-
-	data, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return nil, fmt.Errorf("read download body: %w", err)
-	}
-
-	return data, nil
+	return resp.Body, nil
 }
 
 // githubLinkTTL is how long a minted raw link is trusted. GitHub's own ?token=

@@ -95,14 +95,7 @@ func (g *GitlabAdapter) Upload(ctx context.Context, repo string, chunk types.Chu
 	encodedPath := url.PathEscape(remotePath)
 	apiURL := fmt.Sprintf("%s/projects/%s/repository/files/%s", gitlabAPI, encodedProject, encodedPath)
 
-	body := map[string]string{
-		"branch":         "main",
-		"content":        base64.StdEncoding.EncodeToString(chunk.Data),
-		"commit_message": disguise.CommitMessage(),
-		"encoding":       "base64",
-	}
-
-	data, err := json.Marshal(body)
+	data, err := gitlabCreateFileBody(chunk.Data, disguise.CommitMessage())
 	if err != nil {
 		return types.ChunkRef{}, fmt.Errorf("marshal upload: %w", err)
 	}
@@ -153,7 +146,42 @@ func (g *GitlabAdapter) Upload(ctx context.Context, repo string, chunk types.Chu
 	return ref, nil
 }
 
+// gitlabCreateFileBody encodes a create-file request with the chunk base64'd
+// straight into the body, one allocation instead of a base64 string plus its
+// JSON copy. Base64 needs no JSON escaping.
+func gitlabCreateFileBody(content []byte, message string) ([]byte, error) {
+	msg, err := json.Marshal(message)
+	if err != nil {
+		return nil, err
+	}
+	const head = `{"branch":"main","encoding":"base64","content":"`
+	tail := `","commit_message":` + string(msg) + `}`
+	body := make([]byte, len(head)+base64.StdEncoding.EncodedLen(len(content))+len(tail))
+	n := copy(body, head)
+	base64.StdEncoding.Encode(body[n:], content)
+	n += base64.StdEncoding.EncodedLen(len(content))
+	copy(body[n:], tail)
+	return body, nil
+}
+
 func (g *GitlabAdapter) Download(ctx context.Context, ref types.ChunkRef) ([]byte, error) {
+	return downloadViaStream(ctx, g, ref)
+}
+
+// DownloadTo streams a chunk into w as it arrives.
+func (g *GitlabAdapter) DownloadTo(ctx context.Context, ref types.ChunkRef, w io.Writer) (int64, error) {
+	body, err := g.open(ctx, ref)
+	if err != nil {
+		return 0, err
+	}
+	n, err := copyBody(w, body)
+	if err != nil {
+		return n, fmt.Errorf("read download body: %w", err)
+	}
+	return n, nil
+}
+
+func (g *GitlabAdapter) open(ctx context.Context, ref types.ChunkRef) (io.ReadCloser, error) {
 	encodedProject := url.PathEscape(ref.Repo)
 	encodedPath := url.PathEscape(ref.RemotePath)
 	apiURL := fmt.Sprintf("%s/projects/%s/repository/files/%s/raw?ref=main", gitlabAPI, encodedProject, encodedPath)
@@ -168,22 +196,15 @@ func (g *GitlabAdapter) Download(ctx context.Context, ref types.ChunkRef) ([]byt
 	if err != nil {
 		return nil, fmt.Errorf("download chunk: %w", err)
 	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode == http.StatusNotFound {
-		return nil, fmt.Errorf("download chunk %s: %w", ref.RemotePath, ErrNotFound)
-	}
 	if resp.StatusCode != http.StatusOK {
-		body, _ := io.ReadAll(resp.Body)
+		body, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+		_ = resp.Body.Close()
+		if resp.StatusCode == http.StatusNotFound {
+			return nil, fmt.Errorf("download chunk %s: %w", ref.RemotePath, ErrNotFound)
+		}
 		return nil, fmt.Errorf("download returned %d: %s", resp.StatusCode, string(body))
 	}
-
-	data, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return nil, fmt.Errorf("read download body: %w", err)
-	}
-
-	return data, nil
+	return resp.Body, nil
 }
 
 func (g *GitlabAdapter) Delete(ctx context.Context, ref types.ChunkRef) error {

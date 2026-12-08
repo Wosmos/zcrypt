@@ -3,13 +3,17 @@ package cmd
 import (
 	"encoding/base64"
 	"encoding/json"
+	"errors"
+	"io"
 	"log"
 	"net/http"
+	"os"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/zcrypt/zcrypt/adapters"
 	"github.com/zcrypt/zcrypt/auth"
 	"github.com/zcrypt/zcrypt/index"
 	"golang.org/x/crypto/bcrypt"
@@ -365,18 +369,21 @@ func (s *Server) serveLinkChunk(w http.ResponseWriter, r *http.Request, ownerID 
 	if !s.relayDownloadAllowed(w, r, ownerID, s.userIsAdmin(r.Context(), ownerID), true, chunk.Size) {
 		return
 	}
-	var data []byte
+	var body *chunkBody
+	defer func() { body.close() }()
 	if chunk.RemotePath == "" {
 		var done bool
-		data, chunk, done = s.readStagedOrRefresh(r.Context(), w, chunk, logPrefix)
+		body, chunk, done = s.readStagedOrRefresh(r.Context(), w, chunk, logPrefix)
 		if done {
 			return
 		}
 	}
-	if data == nil {
-		data = readCachedChunk(chunk.ChunkID, chunk.SHA256)
+	if body == nil {
+		if f, n := openCachedChunk(chunk.ChunkID, chunk.SHA256); f != nil {
+			body = fileChunkBody(f, n)
+		}
 	}
-	if data == nil {
+	if body == nil {
 		adapter := s.resolveAdapterForUser(r.Context(), ownerID, chunk.Platform, chunk.Account)
 		if adapter == nil {
 			if reason := s.adapterError(ownerID, chunk.Platform); reason != "" {
@@ -390,13 +397,27 @@ func (s *Server) serveLinkChunk(w http.ResponseWriter, r *http.Request, ownerID 
 			http.Error(w, `{"error":"platform adapter not available"}`, http.StatusInternalServerError)
 			return
 		}
+		// The chunk lands on disk before the download is counted, so a failed
+		// fetch never uses up one of the link's downloads.
 		var err error
-		data, err = adapter.Download(r.Context(), *chunk)
+		if streamer, ok := adapter.(adapters.ChunkStreamer); ok {
+			var f *os.File
+			var n int64
+			if f, n, err = fetchChunkToCache(r.Context(), streamer, *chunk); err == nil {
+				body = fileChunkBody(f, n)
+			}
+		}
+		if body == nil && (err == nil || errors.Is(err, errNoCache)) {
+			var data []byte
+			if data, err = adapter.Download(r.Context(), *chunk); err == nil {
+				writeCachedChunk(chunk.ChunkID, chunk.SHA256, data)
+				body = bytesChunkBody(data)
+			}
+		}
 		if err != nil {
 			s.writeChunkFetchError(r.Context(), w, adapter, ownerID, chunk, err, logPrefix)
 			return
 		}
-		writeCachedChunk(chunk.ChunkID, chunk.SHA256, data)
 	}
 
 	if commit != nil {
@@ -413,12 +434,12 @@ func (s *Server) serveLinkChunk(w http.ResponseWriter, r *http.Request, ownerID 
 	}
 
 	w.Header().Set("Content-Type", "application/octet-stream")
-	w.Header().Set("Content-Length", strconv.Itoa(len(data)))
+	w.Header().Set("Content-Length", strconv.FormatInt(body.size, 10))
 	w.Header().Set("X-Chunk-SHA256", chunk.SHA256)
 	if chunk.Compressed {
 		w.Header().Set("X-Chunk-Compressed", "true")
 	}
-	if n, _ := w.Write(data); n > 0 { //nolint:gosec // encrypted chunk bytes as octet-stream, nosniff set globally
-		s.recordRelay(r.Context(), ownerID, 0, int64(n))
+	if n, _ := io.Copy(w, body.r); n > 0 {
+		s.recordRelay(r.Context(), ownerID, 0, n)
 	}
 }

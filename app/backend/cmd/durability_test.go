@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"testing"
@@ -77,6 +78,16 @@ func hexSHA(b []byte) string {
 	return hex.EncodeToString(s[:])
 }
 
+// readCachedForTest reads an opened cache entry, nil on a miss.
+func readCachedForTest(f *os.File, _ int64) []byte {
+	if f == nil {
+		return nil
+	}
+	defer f.Close()
+	b, _ := io.ReadAll(f)
+	return b
+}
+
 func TestChunkCacheRejectsBytesThatDontMatchTheHash(t *testing.T) {
 	dir := t.TempDir()
 	data := []byte("ciphertext")
@@ -104,7 +115,7 @@ func TestChunkCacheWritesAtomicallyAndRoundTrips(t *testing.T) {
 	if len(entries) != 1 || entries[0].Name() != "c2.enc" {
 		t.Fatalf("expected only the final entry, found %v", entries)
 	}
-	if got := readCachedChunkIn(dir, "c2", hexSHA(data)); string(got) != string(data) {
+	if got := readCachedForTest(openCachedChunkIn(dir, "c2", hexSHA(data))); string(got) != string(data) {
 		t.Fatalf("cache read = %q, want %q", got, data)
 	}
 }
@@ -116,7 +127,7 @@ func TestChunkCacheDropsCorruptEntryOnRead(t *testing.T) {
 	if err := os.WriteFile(path, data[:5], 0600); err != nil {
 		t.Fatal(err)
 	}
-	if got := readCachedChunkIn(dir, "c3", hexSHA(data)); got != nil {
+	if got := readCachedForTest(openCachedChunkIn(dir, "c3", hexSHA(data))); got != nil {
 		t.Fatal("a truncated entry must never be served")
 	}
 	if _, err := os.Stat(path); !os.IsNotExist(err) {

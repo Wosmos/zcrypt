@@ -1,7 +1,6 @@
 package cmd
 
 import (
-	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/base64"
@@ -12,8 +11,6 @@ import (
 	"io"
 	"log"
 	"net/http"
-	"os"
-	"path/filepath"
 	"strconv"
 	"strings"
 
@@ -51,15 +48,15 @@ func (s *Server) authorizeFileRead(ctx context.Context, userID, fileID string) (
 // now, in which case the refreshed row (with its remote path) is returned for a
 // platform fetch. A chunk that is nowhere yet answers a retryable 503
 // (done=true).
-func (s *Server) readStagedOrRefresh(ctx context.Context, w http.ResponseWriter, chunk *types.ChunkRef, logPrefix string) (data []byte, cur *types.ChunkRef, done bool) {
+func (s *Server) readStagedOrRefresh(ctx context.Context, w http.ResponseWriter, chunk *types.ChunkRef, logPrefix string) (body *chunkBody, cur *types.ChunkRef, done bool) {
 	stagingDir, err := config.StagingDir()
 	if err != nil {
 		http.Error(w, `{"error":"staging not available"}`, http.StatusInternalServerError)
 		return nil, chunk, true
 	}
-	data, err = os.ReadFile(filepath.Join(stagingDir, filepath.Base(chunk.ChunkID)+".enc")) //nolint:gosec // base name of a database UUID
+	f, n, err := openStagedChunk(stagingDir, chunk.ChunkID)
 	if err == nil {
-		return data, chunk, false
+		return fileChunkBody(f, n), chunk, false
 	}
 	if fresh, ferr := s.db.GetChunkByID(ctx, chunk.ChunkID); ferr == nil && fresh.RemotePath != "" {
 		return nil, fresh, false
@@ -284,22 +281,25 @@ func (s *Server) HandleGetChunk(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var data []byte
+	var body *chunkBody
+	defer func() { body.close() }()
 
 	if chunk.RemotePath == "" {
 		var done bool
-		data, chunk, done = s.readStagedOrRefresh(ctx, w, chunk, "download")
+		body, chunk, done = s.readStagedOrRefresh(ctx, w, chunk, "download")
 		if done {
 			return
 		}
 	}
-	if data == nil {
+	if body == nil {
 		// Chunk synced: try the local ciphertext cache first. Chunks are
 		// immutable (a re-upload mints a new chunk id), so a hit never goes
 		// stale, and it serves even when the platform is unreachable.
-		data = readCachedChunk(chunk.ChunkID, chunk.SHA256)
+		if f, n := openCachedChunk(chunk.ChunkID, chunk.SHA256); f != nil {
+			body = fileChunkBody(f, n)
+		}
 
-		if data == nil {
+		if body == nil {
 			// Cache miss: download from git platform using the OWNER's tokens
 			// (the member has no tokens on the owner's storage accounts).
 			adapter := s.resolveAdapterForUser(ctx, ownerID, chunk.Platform, chunk.Account)
@@ -327,7 +327,7 @@ func (s *Server) HandleGetChunk(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 
-			data, err = adapter.Download(ctx, *chunk)
+			data, err := adapter.Download(ctx, *chunk)
 			if err != nil {
 				s.writeChunkFetchError(ctx, w, adapter, ownerID, chunk, err, "download")
 				return
@@ -335,12 +335,13 @@ func (s *Server) HandleGetChunk(w http.ResponseWriter, r *http.Request) {
 
 			// Write-through cache: best effort, ciphertext only (zero-knowledge safe).
 			writeCachedChunk(chunk.ChunkID, chunk.SHA256, data)
+			body = bytesChunkBody(data)
 		}
 	}
 
 	setChunkHeaders(w, *chunk)
-	w.Header().Set("Content-Length", strconv.Itoa(len(data)))
-	if n, _ := io.Copy(w, bytes.NewReader(data)); n > 0 {
+	w.Header().Set("Content-Length", strconv.FormatInt(body.size, 10))
+	if n, _ := io.Copy(w, body.r); n > 0 {
 		s.recordRelay(ctx, userID, 0, n)
 	}
 }

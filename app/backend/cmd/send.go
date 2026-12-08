@@ -2,15 +2,13 @@ package cmd
 
 import (
 	"context"
-	"crypto/sha256"
 	"encoding/base64"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"log"
 	"net/http"
+	"os"
 	"strconv"
 	"strings"
 	"time"
@@ -235,27 +233,37 @@ func (s *Server) HandleSendChunkUpload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Read chunk body
-	data, err := io.ReadAll(io.LimitReader(r.Body, int64(maxChunkSize)))
+	// Receive the body to disk; it is loaded only once a slot is held, so at
+	// most chunkUploadSem chunks sit in memory however many senders are slow.
+	stagingDir, err := config.StagingDir()
 	if err != nil {
+		log.Printf("send: staging dir failed: %v", err)
+		http.Error(w, `{"error":"upload failed"}`, http.StatusInternalServerError)
+		return
+	}
+	received, err := receiveChunk(r.Body, stagingDir, int64(maxChunkSize))
+	if errors.Is(err, errChunkRead) {
 		http.Error(w, `{"error":"failed to read chunk data"}`, http.StatusBadRequest)
 		return
 	}
+	if err != nil {
+		log.Printf("send: receive chunk failed: %v", err)
+		http.Error(w, `{"error":"upload failed"}`, http.StatusInternalServerError)
+		return
+	}
+	defer received.discard()
 
-	if len(data) < 28 { // minimum: 12B IV + 16B tag
+	if received.size < 28 { // minimum: 12B IV + 16B tag
 		http.Error(w, `{"error":"chunk too small"}`, http.StatusBadRequest)
 		return
 	}
 
-	// Verify SHA-256
-	hash := sha256.Sum256(data)
-	actualHash := hex.EncodeToString(hash[:])
+	actualHash := received.sha256
 	if actualHash != expectedHash {
 		http.Error(w, `{"error":"chunk hash mismatch"}`, http.StatusBadRequest)
 		return
 	}
 
-	// Take a slot only after the (slow) body read, so a slow sender cannot hold one
 	select {
 	case chunkUploadSem <- struct{}{}:
 		defer func() { <-chunkUploadSem }()
@@ -284,7 +292,7 @@ func (s *Server) HandleSendChunkUpload(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, `{"error":"failed to verify size"}`, http.StatusInternalServerError)
 		return
 	}
-	if priorBytes+int64(len(data)) > min(maxSendEncryptedSize, maxEncryptedTotal(transfer.OriginalSize, transfer.ChunkCount)) {
+	if priorBytes+received.size > min(maxSendEncryptedSize, maxEncryptedTotal(transfer.OriginalSize, transfer.ChunkCount)) {
 		http.Error(w, `{"error":"send exceeds maximum size"}`, http.StatusRequestEntityTooLarge)
 		return
 	}
@@ -321,6 +329,12 @@ func (s *Server) HandleSendChunkUpload(w http.ResponseWriter, r *http.Request) {
 	}
 	defer releaseRepo()
 
+	data, err := os.ReadFile(received.path)
+	if err != nil {
+		log.Printf("send: read received chunk: %v", err)
+		http.Error(w, `{"error":"upload failed"}`, http.StatusInternalServerError)
+		return
+	}
 	sendChunk := types.Chunk{
 		Ref: types.ChunkRef{
 			FileID:     transfer.ID,
@@ -612,17 +626,34 @@ func (s *Server) HandleGetSendChunk(w http.ResponseWriter, r *http.Request) {
 		RemotePath: chunk.RemotePath,
 	}
 
+	if streamer, ok := adapter.(adapters.ChunkStreamer); ok {
+		sendChunkHeaders(w, chunk.SHA256, chunk.Compressed)
+		out := &countingWriter{w: w}
+		_, err := streamer.DownloadTo(ctx, ref, out)
+		if out.n > 0 {
+			s.recordRelay(ctx, transfer.UserID, 0, out.n)
+		}
+		if err != nil {
+			if out.n > 0 {
+				log.Printf("send: chunk stream failed mid-response: %v", err)
+				panic(http.ErrAbortHandler)
+			}
+			w.Header().Del("X-Chunk-SHA256")
+			w.Header().Del("X-Chunk-Compressed")
+			s.writeChunkFetchError(ctx, w, adapter, "", &ref, err, "send")
+			return
+		}
+		s.burnIfFullyServed(ctx, transfer, chunkIndex)
+		return
+	}
+
 	data, err := adapter.Download(ctx, ref)
 	if err != nil {
 		s.writeChunkFetchError(ctx, w, adapter, "", &ref, err, "send")
 		return
 	}
 
-	w.Header().Set("Content-Type", "application/octet-stream")
-	w.Header().Set("X-Chunk-SHA256", chunk.SHA256)
-	if chunk.Compressed {
-		w.Header().Set("X-Chunk-Compressed", "true")
-	}
+	sendChunkHeaders(w, chunk.SHA256, chunk.Compressed)
 	n, err := w.Write(data)
 	if n > 0 {
 		s.recordRelay(ctx, transfer.UserID, 0, int64(n))
@@ -631,6 +662,14 @@ func (s *Server) HandleGetSendChunk(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.burnIfFullyServed(ctx, transfer, chunkIndex)
+}
+
+func sendChunkHeaders(w http.ResponseWriter, sha string, compressed bool) {
+	w.Header().Set("Content-Type", "application/octet-stream")
+	w.Header().Set("X-Chunk-SHA256", sha)
+	if compressed {
+		w.Header().Set("X-Chunk-Compressed", "true")
+	}
 }
 
 // burnIfFullyServed deletes a one-shot send (burn-after-read, or one whose

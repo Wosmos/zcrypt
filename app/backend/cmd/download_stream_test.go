@@ -61,8 +61,8 @@ func TestRelayStreamedChunkForwardsAndCaches(t *testing.T) {
 	if err != nil || string(cached) != "hello world" {
 		t.Fatalf("cache = %q, %v", cached, err)
 	}
-	if got := readCachedChunk("c1", chunk.SHA256); string(got) != "hello world" {
-		t.Fatalf("readCachedChunk = %q", got)
+	if got := readCachedForTest(openCachedChunk("c1", chunk.SHA256)); string(got) != "hello world" {
+		t.Fatalf("openCachedChunk = %q", got)
 	}
 }
 
