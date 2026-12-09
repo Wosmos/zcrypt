@@ -6,6 +6,8 @@ const m = vi.hoisted(() => ({
   getChunkLink: vi.fn(),
   downloadLinkedChunk: vi.fn(),
   resolveWebDirect: vi.fn(),
+  resolveGitlabDirect: vi.fn(),
+  downloadGitlabChunk: vi.fn(),
   downloadTelegramChunk: vi.fn(),
   relayFitsNow: vi.fn(),
   relayShortfall: vi.fn(),
@@ -22,7 +24,11 @@ vi.mock("@/lib/api", () => ({
   getChunkLink: m.getChunkLink,
   downloadLinkedChunk: m.downloadLinkedChunk,
 }));
-vi.mock("@/lib/byos-direct", () => ({ resolveWebDirect: m.resolveWebDirect }));
+vi.mock("@/lib/byos-direct", () => ({
+  resolveWebDirect: m.resolveWebDirect,
+  resolveGitlabDirect: m.resolveGitlabDirect,
+}));
+vi.mock("@/lib/gitlab-download", () => ({ downloadGitlabChunk: m.downloadGitlabChunk }));
 vi.mock("@/lib/telegram-download", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/telegram-download")>()),
   downloadTelegramChunk: m.downloadTelegramChunk,
@@ -63,6 +69,7 @@ beforeEach(async () => {
   for (const fn of Object.values(m)) fn.mockReset();
   resetDirectDownloadState();
   m.resolveWebDirect.mockResolvedValue(TARGET);
+  m.resolveGitlabDirect.mockResolvedValue(null);
   m.getFileLocators.mockResolvedValue({ file_id: "f", chunks: [loc(0), loc(1)] });
   m.downloadTelegramChunk.mockImplementation(async () => PLAIN.slice());
   m.getFileChunk.mockResolvedValue(relayChunk);
@@ -426,6 +433,71 @@ describe("platform links (GitHub / Hugging Face)", () => {
     m.downloadLinkedChunk.mockRejectedValue(new DOMException("aborted", "AbortError"));
     await expect(createChunkSource("f")(0)).rejects.toThrow("aborted");
     expect(m.getFileChunk).not.toHaveBeenCalled();
+  });
+});
+
+describe("the user's own GitLab", () => {
+  const OWN_GITLAB = { account: "alice", token: "glpat-SECRET" };
+  const gl = (index: number, over: Record<string, unknown> = {}) =>
+    loc(index, { platform: "gitlab", account: "alice", repo: "alice/vault-1", remote_path: `ab/c${index}.bin`, ...over });
+
+  beforeEach(() => {
+    m.resolveWebDirect.mockResolvedValue(null);
+    m.resolveGitlabDirect.mockResolvedValue(OWN_GITLAB);
+    m.getFileLocators.mockResolvedValue({ file_id: "f", chunks: [gl(0), gl(1), gl(2)] });
+    m.downloadGitlabChunk.mockImplementation(async () => PLAIN.slice());
+  });
+
+  it("reads a chunk straight from gitlab.com with the user's token, verified, without the server or the allowance", async () => {
+    const paths: string[] = [];
+    const fetchChunk = createChunkSource("f", { waitKey: "dl:f", onPath: (p, platform) => paths.push(`${p}:${platform}`) });
+    const out = await fetchChunk(0);
+
+    expect(new Uint8Array(out.data)).toEqual(PLAIN);
+    expect(out).toMatchObject({ sha256: PLAIN_SHA, compressed: true });
+    expect(m.downloadGitlabChunk).toHaveBeenCalledWith("glpat-SECRET", "alice/vault-1", "ab/c0.bin", undefined);
+    expect(m.getFileChunk).not.toHaveBeenCalled();
+    expect(m.relayShortfall).not.toHaveBeenCalled();
+    expect(paths).toEqual(["direct:gitlab"]);
+  });
+
+  it("sends a chunk stored under another GitLab account (the shared pool) through the server", async () => {
+    m.getFileLocators.mockResolvedValue({ file_id: "f", chunks: [gl(0, { account: "zcrypt-pool" })] });
+    const out = await createChunkSource("f")(0);
+
+    expect(out).toBe(relayChunk);
+    expect(m.downloadGitlabChunk).not.toHaveBeenCalled();
+  });
+
+  it("sends a chunk whose GitLab bytes don't match its sha256 through the server", async () => {
+    m.downloadGitlabChunk.mockResolvedValue(new Uint8Array([7, 7]));
+    const out = await createChunkSource("f")(0);
+
+    expect(out).toBe(relayChunk);
+    expect(m.getFileChunk).toHaveBeenCalledWith("f", 0, undefined);
+  });
+
+  it(`stops reading GitLab directly after ${LINK_FAILURES_BEFORE_OFF} failed chunks in a row`, async () => {
+    m.downloadGitlabChunk.mockRejectedValue(new Error("network"));
+    const fetchChunk = createChunkSource("f");
+    for (let i = 0; i < 3; i++) await fetchChunk(i);
+
+    expect(m.downloadGitlabChunk).toHaveBeenCalledTimes(LINK_FAILURES_BEFORE_OFF);
+    expect(m.getFileChunk).toHaveBeenCalledTimes(3);
+  });
+
+  it("a cancel while reading GitLab stays a cancel, not a server fallback", async () => {
+    m.downloadGitlabChunk.mockRejectedValue(new DOMException("aborted", "AbortError"));
+    await expect(createChunkSource("f")(0)).rejects.toThrow("aborted");
+    expect(m.getFileChunk).not.toHaveBeenCalled();
+  });
+
+  it("relays without asking for locators when the user has no own GitLab or Telegram", async () => {
+    m.resolveGitlabDirect.mockResolvedValue(null);
+    const out = await createChunkSource("f")(0);
+
+    expect(out).toBe(relayChunk);
+    expect(m.getFileLocators).not.toHaveBeenCalled();
   });
 });
 

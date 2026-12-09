@@ -34,6 +34,9 @@ export const SPONSOR_URL = `https://github.com/sponsors/${GITHUB_OWNER}`;
 /** GitHub REST endpoint for the newest published release of GITHUB_REPO. */
 export const LATEST_RELEASE_API = `https://api.github.com/repos/${GITHUB_PATH}/releases/latest`;
 
+/** GitLab REST API, read directly with the user's own token for their chunks. */
+export const GITLAB_API = "https://gitlab.com/api/v4";
+
 /** Telegram Bot API origin, probed for reachability and used for direct bot uploads. */
 export const TELEGRAM_API_ORIGIN = "https://api.telegram.org";
 

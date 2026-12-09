@@ -27,9 +27,10 @@ const isTauriExport = process.env.NEXT_OUTPUT_EXPORT === "1";
 const apiUrl = process.env.NEXT_PUBLIC_API_URL || "";
 const DEV_API_URL = "http://localhost:8080";
 const apiWss = apiUrl.replace(/^https:/, "wss:").replace(/^http:/, "ws:");
-// Direct chunk downloads: GitHub raw links and Hugging Face's signed CDN links.
+// Direct chunk downloads: GitHub raw links, Hugging Face's signed CDN links, and
+// the GitLab API read with the user's own token.
 const PLATFORM_DOWNLOAD_HOSTS =
-  "https://raw.githubusercontent.com https://*.hf.co https://*.huggingface.co";
+  "https://raw.githubusercontent.com https://*.hf.co https://*.huggingface.co https://gitlab.com";
 const HF_LFS_HOSTS =
   "https://hf-hub-lfs-us-east-1.s3-accelerate.amazonaws.com https://hf-hub-lfs-us-east-1.s3.us-east-1.amazonaws.com";
 const cspValue = [

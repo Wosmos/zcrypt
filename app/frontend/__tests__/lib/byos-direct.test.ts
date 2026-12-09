@@ -331,3 +331,43 @@ describe("pushDirectChunk", () => {
     expect(d.isDirectUnreachable(new PausedError())).toBe(false);
   });
 });
+
+describe("resolveGitlabDirect", () => {
+  const OWN_GITLAB: PlatformStatus = { platform: "gitlab", connected: true, username: "alice", is_global: false };
+  const GITLAB_CREDS = { platform: "gitlab", token: "glpat-SECRET", account: "alice" };
+
+  it("returns the user's own GitLab token", async () => {
+    m.ensurePlatformStatus.mockResolvedValue([OWN_GITLAB]);
+    m.getPlatformCredentials.mockResolvedValue(GITLAB_CREDS);
+    const { resolveGitlabDirect } = await load();
+
+    expect(await resolveGitlabDirect()).toEqual({ account: "alice", token: "glpat-SECRET" });
+    expect(m.getPlatformCredentials).toHaveBeenCalledWith("gitlab");
+  });
+
+  it("still reads GitLab directly when this browser cannot reach Telegram", async () => {
+    m.ensurePlatformStatus.mockResolvedValue([OWN_GITLAB]);
+    m.getPlatformCredentials.mockResolvedValue(GITLAB_CREDS);
+    const { resolveGitlabDirect, disableWebDirect } = await load();
+    disableWebDirect();
+
+    expect(await resolveGitlabDirect()).toEqual({ account: "alice", token: "glpat-SECRET" });
+  });
+
+  it("returns null when the token cannot be fetched", async () => {
+    m.ensurePlatformStatus.mockResolvedValue([OWN_GITLAB]);
+    m.getPlatformCredentials.mockRejectedValue(new Error("404"));
+    const { resolveGitlabDirect } = await load();
+
+    expect(await resolveGitlabDirect()).toBeNull();
+  });
+
+  it("never fetches a token for the shared pool's GitLab", async () => {
+    m.ensurePlatformStatus.mockResolvedValue([{ ...OWN_GITLAB, is_global: true }]);
+    m.getPlatformCredentials.mockResolvedValue(GITLAB_CREDS);
+    const { resolveGitlabDirect } = await load();
+
+    expect(await resolveGitlabDirect()).toBeNull();
+    expect(m.getPlatformCredentials).not.toHaveBeenCalled();
+  });
+});

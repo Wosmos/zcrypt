@@ -68,7 +68,10 @@ vi.mock("@/lib/api", () => ({
   getFileChunk: getFileChunkMock,
   getFileLocators: getFileLocatorsMock,
 }));
-vi.mock("@/lib/byos-direct", () => ({ resolveWebDirect: resolveWebDirectMock }));
+vi.mock("@/lib/byos-direct", () => ({
+  resolveWebDirect: resolveWebDirectMock,
+  resolveGitlabDirect: async () => null,
+}));
 vi.mock("@/lib/telegram-download", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/telegram-download")>()),
   downloadTelegramChunk: downloadTelegramChunkMock,

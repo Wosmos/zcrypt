@@ -5,7 +5,8 @@ import {
   getFileLocators,
   type ChunkLocator,
 } from "@/lib/api";
-import { resolveWebDirect, type DirectTarget } from "@/lib/byos-direct";
+import { resolveGitlabDirect, resolveWebDirect, type DirectTarget } from "@/lib/byos-direct";
+import { downloadGitlabChunk } from "@/lib/gitlab-download";
 import { sha256Hex } from "@/lib/crypto";
 import { Platform } from "@/lib/platforms";
 import { TransferPath } from "@/types";
@@ -38,17 +39,48 @@ interface DirectSource {
   locators: Map<number, ChunkLocator>;
 }
 
-async function resolveDirectSource(fileId: string): Promise<DirectSource | null> {
-  const target = await resolveWebDirect(Platform.Telegram);
-  if (!target) return null;
+interface GitlabSource {
+  token: string;
+  locators: Map<number, ChunkLocator>;
+}
+
+interface DirectSources {
+  telegram: DirectSource | null;
+  gitlab: GitlabSource | null;
+}
+
+const NO_DIRECT: DirectSources = { telegram: null, gitlab: null };
+
+async function resolveDirectSources(fileId: string): Promise<DirectSources> {
+  const [target, gitlab] = await Promise.all([
+    resolveWebDirect(Platform.Telegram),
+    resolveGitlabDirect(),
+  ]);
+  if (!target && !gitlab) return NO_DIRECT;
   const { chunks } = await getFileLocators(fileId);
-  const locators = new Map<number, ChunkLocator>();
+  const tg = new Map<number, ChunkLocator>();
+  const gl = new Map<number, ChunkLocator>();
   for (const c of chunks) {
-    if (c.platform === Platform.Telegram && (!c.account || c.account === target.account)) {
-      locators.set(c.index, c);
+    if (
+      target &&
+      c.platform === Platform.Telegram &&
+      (!c.account || c.account === target.account)
+    ) {
+      tg.set(c.index, c);
+    } else if (
+      gitlab &&
+      c.platform === Platform.Gitlab &&
+      c.account === gitlab.account &&
+      c.repo &&
+      c.remote_path
+    ) {
+      gl.set(c.index, c);
     }
   }
-  return locators.size > 0 ? { target, locators } : null;
+  return {
+    telegram: target && tg.size > 0 ? { target, locators: tg } : null,
+    gitlab: gitlab && gl.size > 0 ? { token: gitlab.token, locators: gl } : null,
+  };
 }
 
 /** Chunks in a row whose platform link fails before links stop for the file. */
@@ -80,12 +112,12 @@ export interface ChunkSourceOptions {
  * The direct sources are resolved once, on the first chunk that gets an answer.
  */
 export function createChunkSource(fileId: string, opts: ChunkSourceOptions = {}) {
-  let source: Promise<DirectSource | null> | undefined;
+  let source: Promise<DirectSources> | undefined;
   // A failed lookup is not kept, so the next chunk asks again.
   const direct = () =>
-    (source ??= resolveDirectSource(fileId).catch(() => {
+    (source ??= resolveDirectSources(fileId).catch(() => {
       source = undefined;
-      return null;
+      return NO_DIRECT;
     }));
   const fetched = new Set<number>();
 
@@ -94,7 +126,7 @@ export function createChunkSource(fileId: string, opts: ChunkSourceOptions = {})
   // still to fetch fits the allowance, so a download that cannot finish stops
   // before it spends any. The server still enforces it on every chunk.
   let serverChecked = false;
-  const checkServerOnly = async (src: DirectSource | null) => {
+  const checkServerOnly = async ({ telegram: src, gitlab }: DirectSources) => {
     if (serverChecked || !opts.waitKey) return;
     serverChecked = true;
     let chunks: ChunkLocator[];
@@ -105,7 +137,9 @@ export function createChunkSource(fileId: string, opts: ChunkSourceOptions = {})
     }
     let bytes = 0;
     for (const c of chunks) {
-      if (!fetched.has(c.index) && !src?.locators.has(c.index)) bytes += c.size;
+      if (!fetched.has(c.index) && !src?.locators.has(c.index) && !gitlab?.locators.has(c.index)) {
+        bytes += c.size;
+      }
     }
     const short = await relayShortfall(bytes);
     if (short) throw short;
@@ -141,6 +175,29 @@ export function createChunkSource(fileId: string, opts: ChunkSourceOptions = {})
     return null;
   };
 
+  // A chunk on the user's own GitLab is read from gitlab.com with their token.
+  // Bytes that don't match go through the server; LINK_FAILURES_BEFORE_OFF
+  // failed reads in a row stop direct GitLab reads for the rest of the file.
+  let gitlabFailures = 0;
+  const viaGitlab = async (src: GitlabSource, index: number, signal?: AbortSignal) => {
+    const loc = src.locators.get(index);
+    if (!loc || gitlabFailures >= LINK_FAILURES_BEFORE_OFF) return null;
+    try {
+      const bytes = await downloadGitlabChunk(src.token, loc.repo, loc.remote_path, signal);
+      gitlabFailures = 0;
+      if (loc.sha256 && (await sha256Hex(bytes)) !== loc.sha256) return null;
+      const data = bytes.buffer.slice(
+        bytes.byteOffset,
+        bytes.byteOffset + bytes.byteLength,
+      ) as ArrayBuffer;
+      return { data, sha256: loc.sha256, compressed: loc.compressed };
+    } catch (err) {
+      if (isAbortError(err)) throw err;
+      gitlabFailures++;
+      return null;
+    }
+  };
+
   const restBytes = (src: DirectSource) => {
     let sum = 0;
     for (const [i, loc] of src.locators) if (!fetched.has(i)) sum += loc.size;
@@ -148,7 +205,16 @@ export function createChunkSource(fileId: string, opts: ChunkSourceOptions = {})
   };
 
   return async function fetchChunk(index: number, signal?: AbortSignal): Promise<ChunkPayload> {
-    const src = await direct();
+    const sources = await direct();
+    if (sources.gitlab) {
+      const viaOwnGitlab = await viaGitlab(sources.gitlab, index, signal);
+      if (viaOwnGitlab) {
+        fetched.add(index);
+        opts.onPath?.(TransferPath.Direct, Platform.Gitlab);
+        return viaOwnGitlab;
+      }
+    }
+    const src = sources.telegram;
     const loc = src?.locators.get(index);
     const waitKey = src && loc ? opts.waitKey : undefined;
     for (;;) {
@@ -187,7 +253,7 @@ export function createChunkSource(fileId: string, opts: ChunkSourceOptions = {})
           opts.onPath?.(TransferPath.Link);
           return linked;
         }
-        await checkServerOnly(src);
+        await checkServerOnly(sources);
       }
       try {
         const payload = await getFileChunk(fileId, index, signal);

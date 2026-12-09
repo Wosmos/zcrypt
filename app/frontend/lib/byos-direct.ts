@@ -136,6 +136,25 @@ export async function resolveWebDirect(platform?: string): Promise<DirectTarget 
   return toTarget(await loadCredentials(Platform.Telegram));
 }
 
+/** The user's own GitLab token, for reading their GitLab chunks without the server. */
+export interface GitlabDirect {
+  account: string;
+  token: string;
+}
+
+/**
+ * The user's own connected GitLab, or null when they have none. Independent of
+ * the Telegram switch: a network that blocks Telegram can still reach GitLab.
+ */
+export async function resolveGitlabDirect(): Promise<GitlabDirect | null> {
+  const owns = (await ensurePlatformStatus()).some(
+    (s) => s.platform === Platform.Gitlab && s.connected && !s.is_global,
+  );
+  if (!owns) return null;
+  const creds = await loadCredentials(Platform.Gitlab);
+  return creds?.token ? { account: creds.account, token: creds.token } : null;
+}
+
 /**
  * Whether a file for `platform` could go straight to the user's own Telegram
  * were the network not in the way: the platform is Telegram or Auto, the user
