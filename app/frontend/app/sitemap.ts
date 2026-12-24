@@ -32,8 +32,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     make("/privacy", 0.4, "yearly"),
     make("/terms", 0.4, "yearly"),
     make("/code-signing", 0.4, "yearly"),
-    make("/login", 0.3, "yearly"),
-    make("/register", 0.4, "yearly"),
   ];
 
   const featureRoutes = [

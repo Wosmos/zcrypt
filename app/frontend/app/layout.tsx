@@ -228,9 +228,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               minHeight: "100vh",
             }}
           >
-            <h1 style={{ fontSize: "1.5rem", marginBottom: "1rem" }}>
+            <p style={{ fontSize: "1.5rem", fontWeight: 700, marginBottom: "1rem" }}>
               zcrypt. Private Cloud Storage
-            </h1>
+            </p>
             <p style={{ lineHeight: 1.6, color: "#a1a1aa" }}>
               zcrypt is a zero-knowledge encrypted cloud storage platform. Your files are encrypted
               with AES-256-GCM before they ever leave your device.
