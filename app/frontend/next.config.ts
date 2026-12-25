@@ -125,6 +125,12 @@ const nextConfig: NextConfig = {
             : []),
         ],
       },
+      // Share links stay out of search results. A header rather than robots.txt,
+      // so chat apps can still fetch them for previews.
+      ...["/s/:path*", "/f/:path*", "/send/:path+", "/pad/:path+"].map((source) => ({
+        source,
+        headers: [{ key: "X-Robots-Tag", value: "noindex" }],
+      })),
       // The one-line installers are piped into sh / iex, so they must arrive
       // as text and pick up a new release quickly.
       ...["/install.sh", "/install.ps1"].map((source) => ({
