@@ -593,7 +593,7 @@ func (s *Server) HandleChunkUpload(w http.ResponseWriter, r *http.Request) {
 		chunkID = restore.ChunkID
 	}
 	// Move the chunk into staging (survives server restarts)
-	stagingPath := filepath.Join(stagingDir, chunkID+".enc")
+	stagingPath := filepath.Join(stagingDir, filepath.Base(chunkID)+".enc")
 	if err := os.Rename(received.path, stagingPath); err != nil {
 		log.Printf("upload: write staging file failed: %v", err)
 		http.Error(w, `{"error":"upload failed"}`, http.StatusInternalServerError)

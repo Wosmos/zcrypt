@@ -23,6 +23,6 @@ func downloadViaStream(ctx context.Context, s ChunkStreamer, ref types.ChunkRef)
 
 // copyBody writes body to w and closes it.
 func copyBody(w io.Writer, body io.ReadCloser) (int64, error) {
-	defer body.Close()
+	defer func() { _ = body.Close() }()
 	return io.Copy(w, body)
 }

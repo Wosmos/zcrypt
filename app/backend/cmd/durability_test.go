@@ -83,7 +83,7 @@ func readCachedForTest(f *os.File, _ int64) []byte {
 	if f == nil {
 		return nil
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	b, _ := io.ReadAll(f)
 	return b
 }
