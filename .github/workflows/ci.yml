@@ -101,7 +101,7 @@ jobs:
 
       - uses: actions/setup-go@v7
         with:
-          go-version: "1.27.4"
+          go-version: "1.27.5"
 
       - name: Download dependencies
         working-directory: app/backend
@@ -164,7 +164,7 @@ jobs:
 
       - uses: actions/setup-go@v7
         with:
-          go-version: "1.27.4"
+          go-version: "1.27.5"
 
       - name: Download dependencies
         working-directory: app/backend
@@ -309,7 +309,7 @@ jobs:
 
       - uses: actions/setup-go@v7
         with:
-          go-version: "1.27.4"
+          go-version: "1.27.5"
 
       - name: Diff base
         id: base
@@ -370,7 +370,7 @@ jobs:
 
       - uses: actions/setup-go@v7
         with:
-          go-version: "1.27.4"
+          go-version: "1.27.5"
 
       - uses: oven-sh/setup-bun@v2
 
