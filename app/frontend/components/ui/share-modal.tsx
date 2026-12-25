@@ -16,6 +16,7 @@ import { usePassphraseStore } from "@/store/passphrase";
 import { createFileShareLink, warmFileShareKey } from "@/lib/file-share";
 import { copyToClipboard } from "@/lib/clipboard";
 import { formatBytes, formatDateTime, midTrunc, EXPIRY_OPTIONS } from "@/lib/utils";
+import { LINK_DOWNLOAD_OPTIONS, MAX_LINK_DOWNLOADS } from "@/lib/link-limits";
 
 interface ShareModalProps {
   open: boolean;
@@ -25,22 +26,13 @@ interface ShareModalProps {
   fileSize: number;
 }
 
-const DOWNLOAD_LIMIT_OPTIONS = [
-  { value: 0 },
-  { label: "1", value: 1 },
-  { label: "5", value: 5 },
-  { label: "10", value: 10 },
-  { label: "25", value: 25 },
-  { label: "100", value: 100 },
-];
-
 export function ShareModal({ open, onClose, fileId, fileName, fileSize }: ShareModalProps) {
   const t = useTranslations("spaces.share");
   const [step, setStep] = useState<"form" | "link">("form");
   const [password, setPassword] = useState("");
   const [usePassword, setUsePassword] = useState(false);
   const [expiryHours, setExpiryHours] = useState(0);
-  const [maxDownloads, setMaxDownloads] = useState(0);
+  const [maxDownloads, setMaxDownloads] = useState(MAX_LINK_DOWNLOADS);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [generatedToken, setGeneratedToken] = useState("");
@@ -75,7 +67,7 @@ export function ShareModal({ open, onClose, fileId, fileName, fileSize }: ShareM
       setPassword("");
       setUsePassword(false);
       setExpiryHours(0);
-      setMaxDownloads(0);
+      setMaxDownloads(MAX_LINK_DOWNLOADS);
       setGeneratedToken("");
       setShareKeyB64("");
       setCopied(false);
@@ -101,7 +93,7 @@ export function ShareModal({ open, onClose, fileId, fileName, fileSize }: ShareM
       const { token, shareKey } = await createFileShareLink(fileId, {
         password: usePassword ? password : undefined,
         expiresHours: expiryHours || undefined,
-        maxDownloads: maxDownloads || undefined,
+        maxDownloads,
       });
 
       setGeneratedToken(token);
@@ -222,9 +214,9 @@ export function ShareModal({ open, onClose, fileId, fileName, fileSize }: ShareM
                   onChange={(e) => setMaxDownloads(Number(e.target.value))}
                   className="w-full h-[38px] px-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)]/30"
                 >
-                  {DOWNLOAD_LIMIT_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.value === 0 ? t("unlimited") : opt.label}
+                  {LINK_DOWNLOAD_OPTIONS.map((opt) => (
+                    <option key={opt} value={opt}>
+                      {opt}
                     </option>
                   ))}
                 </select>

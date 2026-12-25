@@ -802,7 +802,6 @@
       "sharePassword": "Introduce la contraseña del enlace",
       "linkExpiry": "Caducidad del enlace",
       "downloadLimit": "Límite de descargas",
-      "unlimited": "Ilimitado",
       "generating": "Generando…",
       "generateLink": "Generar enlace",
       "cancel": "Cancelar",

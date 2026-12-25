@@ -273,7 +273,6 @@
       "passwordPlaceholder": "أدخل كلمة مرور المشاركة",
       "linkExpiry": "انتهاء صلاحية الرابط",
       "downloadLimit": "حد التنزيل",
-      "unlimited": "غير محدود",
       "expiry": {
         "never": "أبدًا",
         "h1": "ساعة واحدة",

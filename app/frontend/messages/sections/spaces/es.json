@@ -273,7 +273,6 @@
       "passwordPlaceholder": "Introduce la contraseña del enlace",
       "linkExpiry": "Caducidad del enlace",
       "downloadLimit": "Límite de descargas",
-      "unlimited": "Ilimitado",
       "expiry": {
         "never": "Nunca",
         "h1": "1 hora",

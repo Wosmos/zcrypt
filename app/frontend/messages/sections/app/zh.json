@@ -802,7 +802,6 @@
       "sharePassword": "输入分享密码",
       "linkExpiry": "链接有效期",
       "downloadLimit": "下载次数限制",
-      "unlimited": "不限",
       "generating": "正在生成…",
       "generateLink": "生成链接",
       "cancel": "取消",

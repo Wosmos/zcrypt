@@ -3,9 +3,20 @@ package index
 import (
 	"context"
 	"fmt"
+	"strconv"
+
+	"github.com/zcrypt/zcrypt/types"
 )
 
 const shareTicketRetention = "2 days"
+
+// A stored max_downloads of 0 predates the mandatory cap and reads as the
+// default, so no link is unlimited.
+var (
+	shareCapSQL       = `COALESCE(NULLIF(shares.max_downloads, 0), ` + strconv.Itoa(types.DefaultMaxLinkDownloads) + `)`
+	folderShareCapSQL = `COALESCE(NULLIF(folder_shares.max_downloads, 0), ` + strconv.Itoa(types.DefaultMaxLinkDownloads) + ` * GREATEST(1,
+		(SELECT COUNT(*) FROM folder_share_files n WHERE n.folder_share_id = folder_shares.id)))`
+)
 
 // DownloadCompletion is the outcome of completing a ticketed link download.
 type DownloadCompletion int
@@ -19,7 +30,7 @@ const (
 	DownloadCapReached
 )
 
-func (db *DB) completeDownload(ctx context.Context, table, shareID, nonce string) (DownloadCompletion, error) {
+func (db *DB) completeDownload(ctx context.Context, table, capSQL, shareID, nonce string) (DownloadCompletion, error) {
 	tx, err := db.pool.Begin(ctx)
 	if err != nil {
 		return DownloadCapReached, fmt.Errorf("begin complete download: %w", err)
@@ -39,7 +50,7 @@ func (db *DB) completeDownload(ctx context.Context, table, shareID, nonce string
 
 	tag, err = tx.Exec(ctx,
 		`UPDATE `+table+` SET download_count = download_count + 1
-		 WHERE id = $1 AND (max_downloads = 0 OR download_count < max_downloads)`, shareID)
+		 WHERE id = $1 AND download_count < `+capSQL, shareID)
 	if err != nil {
 		return DownloadCapReached, fmt.Errorf("increment downloads: %w", err)
 	}

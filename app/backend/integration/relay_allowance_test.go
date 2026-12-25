@@ -191,8 +191,8 @@ func TestRelayShareDownloadRefusedWhenOwnerWindowIsUsedUp(t *testing.T) {
 		"file_id": fileID, "wrapped_cek": "wrapped", "max_downloads": 0,
 	}, token), http.StatusOK), &share))
 
-	requireStatus(t, ts.GET("/api/share/"+share.Token+"/chunks/0", ""), http.StatusOK)
-	resp := ts.GET("/api/share/"+share.Token+"/chunks/0", "")
+	requireStatus(t, ts.fetchLinkChunk("/api/share/"+share.Token), http.StatusOK)
+	resp := ts.fetchLinkChunk("/api/share/" + share.Token)
 	body := requireStatus(t, resp, http.StatusForbidden)
 	assert.Contains(t, string(body), types.ErrCodeRelayDailyExceeded)
 	assert.NotContains(t, string(body), "used_bytes", "a public recipient is not told the owner's usage")
@@ -213,13 +213,13 @@ func TestRelayFolderShareDownloadIsCountedToOwnerAndRefusedWhenExhausted(t *test
 	}
 	require.NoError(t, json.Unmarshal(requireStatus(t,
 		ts.POST("/api/folder-shares", createFolderShareBody("f", []string{fileID}), token), http.StatusOK), &created))
-	url := "/api/folder-share/" + created.Token + "/files/" + fileID + "/chunks/0"
+	base := "/api/folder-share/" + created.Token + "/files/" + fileID
 
 	assert.Equal(t, int64(128), ts.relayQuotaOf(token).RelayDayUsedBytes)
-	requireStatus(t, ts.getShared(url, ""), http.StatusOK)
+	requireStatus(t, ts.fetchLinkChunk(base), http.StatusOK)
 	assert.Equal(t, int64(256), ts.relayQuotaOf(token).RelayDayUsedBytes, "the owner pays for a folder-share download")
 
-	body := requireStatus(t, ts.getShared(url, ""), http.StatusForbidden)
+	body := requireStatus(t, ts.fetchLinkChunk(base), http.StatusForbidden)
 	assert.Contains(t, string(body), types.ErrCodeRelayDailyExceeded)
 	assert.Equal(t, int64(256), ts.relayQuotaOf(token).RelayDayUsedBytes)
 }
@@ -245,8 +245,8 @@ func TestRelayAdminsAreExemptFromWindowsOnEveryPath(t *testing.T) {
 	}
 	require.NoError(t, json.Unmarshal(requireStatus(t,
 		ts.POST("/api/folder-shares", createFolderShareBody("f", []string{fileID}), token), http.StatusOK), &created))
-	requireStatus(t, ts.getShared("/api/folder-share/"+created.Token+"/files/"+fileID+"/chunks/0", ""), http.StatusOK)
-	requireStatus(t, ts.getShared("/api/folder-share/"+created.Token+"/files/"+fileID+"/chunks/0", ""), http.StatusOK)
+	requireStatus(t, ts.fetchLinkChunk("/api/folder-share/"+created.Token+"/files/"+fileID), http.StatusOK)
+	requireStatus(t, ts.fetchLinkChunk("/api/folder-share/"+created.Token+"/files/"+fileID), http.StatusOK)
 }
 
 func TestRelaySignedInSendIsChargedToTheSender(t *testing.T) {

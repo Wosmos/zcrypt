@@ -273,7 +273,6 @@
       "passwordPlaceholder": "Введите пароль ссылки",
       "linkExpiry": "Срок действия ссылки",
       "downloadLimit": "Лимит загрузок",
-      "unlimited": "Без ограничений",
       "expiry": {
         "never": "Никогда",
         "h1": "1 час",

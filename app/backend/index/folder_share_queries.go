@@ -55,7 +55,7 @@ func (db *DB) CreateFolderShare(ctx context.Context, s *types.FolderShare, files
 func (db *DB) GetFolderShareByToken(ctx context.Context, token string) (*types.FolderShare, error) {
 	s := &types.FolderShare{}
 	err := db.pool.QueryRow(ctx, `
-		SELECT id, folder_id, user_id, name, token, password_hash, expires_at, max_downloads, download_count, revoked, created_at
+		SELECT id, folder_id, user_id, name, token, password_hash, expires_at, `+folderShareCapSQL+`, download_count, revoked, created_at
 		FROM folder_shares WHERE token = $1`, token,
 	).Scan(&s.ID, &s.FolderID, &s.UserID, &s.Name, &s.Token, &s.PasswordHash, &s.ExpiresAt, &s.MaxDownloads, &s.DownloadCount, &s.Revoked, &s.CreatedAt)
 	if err != nil {
@@ -110,18 +110,18 @@ func (db *DB) GetFolderShareFileWrap(ctx context.Context, folderShareID, fileID 
 // folder), each with its file count.
 func (db *DB) ListFolderSharesByUser(ctx context.Context, userID, folderID string) ([]types.FolderShare, error) {
 	query := `
-		SELECT fs.id, fs.folder_id, fs.user_id, fs.name, fs.token, fs.password_hash, fs.expires_at,
-		       fs.max_downloads, fs.download_count, fs.revoked, fs.created_at,
+		SELECT folder_shares.id, folder_shares.folder_id, folder_shares.user_id, folder_shares.name, folder_shares.token, folder_shares.password_hash, folder_shares.expires_at,
+		       ` + folderShareCapSQL + `, folder_shares.download_count, folder_shares.revoked, folder_shares.created_at,
 		       COUNT(fsf.file_id)
-		FROM folder_shares fs
-		LEFT JOIN folder_share_files fsf ON fsf.folder_share_id = fs.id
-		WHERE fs.user_id = $1`
+		FROM folder_shares
+		LEFT JOIN folder_share_files fsf ON fsf.folder_share_id = folder_shares.id
+		WHERE folder_shares.user_id = $1`
 	args := []interface{}{userID}
 	if folderID != "" {
-		query += ` AND fs.folder_id = $2`
+		query += ` AND folder_shares.folder_id = $2`
 		args = append(args, folderID)
 	}
-	query += ` GROUP BY fs.id ORDER BY fs.created_at DESC`
+	query += ` GROUP BY folder_shares.id ORDER BY folder_shares.created_at DESC`
 
 	rows, err := db.pool.Query(ctx, query, args...)
 	if err != nil {
@@ -159,5 +159,5 @@ func (db *DB) RevokeFolderShare(ctx context.Context, userID, shareID string) err
 // CompleteFolderShareDownload records one finished file download for a folder
 // link, keyed by the ticket nonce so retries count once.
 func (db *DB) CompleteFolderShareDownload(ctx context.Context, shareID, nonce string) (DownloadCompletion, error) {
-	return db.completeDownload(ctx, "folder_shares", shareID, nonce)
+	return db.completeDownload(ctx, "folder_shares", folderShareCapSQL, shareID, nonce)
 }

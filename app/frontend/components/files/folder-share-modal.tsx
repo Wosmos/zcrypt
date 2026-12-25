@@ -31,16 +31,10 @@ import { collectSubtreeFolderIds } from "@/lib/folder-tree";
 import { queryClient } from "@/lib/query-client";
 import { qk } from "@/lib/query-keys";
 import { formatDate, midTrunc, EXPIRY_OPTIONS } from "@/lib/utils";
+import { LINK_DOWNLOAD_OPTIONS, MAX_LINK_DOWNLOADS } from "@/lib/link-limits";
 import { toast } from "@/store/toast";
 import type { DecryptedFolder } from "@/hooks/useFolders";
 import type { FileMetadata } from "@/types";
-
-const DOWNLOAD_LIMIT_OPTIONS = [
-  { value: 0 },
-  { label: "10", value: 10 },
-  { label: "50", value: 50 },
-  { label: "100", value: 100 },
-];
 
 interface FolderShareModalProps {
   folder: DecryptedFolder | null;
@@ -55,7 +49,8 @@ export function FolderShareModal({ folder, open, onOpenChange, files }: FolderSh
   const [usePassword, setUsePassword] = useState(false);
   const [password, setPassword] = useState("");
   const [expiryHours, setExpiryHours] = useState(0);
-  const [maxDownloads, setMaxDownloads] = useState(0);
+  // Each file downloaded counts once, so a link's cap is this many full downloads.
+  const [fullDownloads, setFullDownloads] = useState(MAX_LINK_DOWNLOADS);
   const [creating, setCreating] = useState(false);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [error, setError] = useState("");
@@ -74,7 +69,7 @@ export function FolderShareModal({ folder, open, onOpenChange, files }: FolderSh
     setUsePassword(false);
     setPassword("");
     setExpiryHours(0);
-    setMaxDownloads(0);
+    setFullDownloads(MAX_LINK_DOWNLOADS);
     setError("");
     setLink(null);
     setCopied(false);
@@ -117,7 +112,7 @@ export function FolderShareModal({ folder, open, onOpenChange, files }: FolderSh
         {
           password: usePassword ? password : undefined,
           expiresHours: expiryHours || undefined,
-          maxDownloads: maxDownloads || undefined,
+          maxDownloads: fullDownloads * folderFiles.length,
           onProgress: (done, total) => setProgress({ done, total }),
         },
       );
@@ -254,16 +249,16 @@ export function FolderShareModal({ folder, open, onOpenChange, files }: FolderSh
                   {t("folder.maxDownloads")}
                 </label>
                 <Select
-                  value={String(maxDownloads)}
-                  onValueChange={(v) => setMaxDownloads(Number(v))}
+                  value={String(fullDownloads)}
+                  onValueChange={(v) => setFullDownloads(Number(v))}
                 >
                   <SelectTrigger className="h-10 rounded-xl border-[var(--color-border)] bg-[var(--color-surface)] text-sm">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)]">
-                    {DOWNLOAD_LIMIT_OPTIONS.map((o) => (
-                      <SelectItem key={o.value} value={String(o.value)}>
-                        {o.value === 0 ? t("unlimited") : o.label}
+                    {LINK_DOWNLOAD_OPTIONS.map((n) => (
+                      <SelectItem key={n} value={String(n)}>
+                        {n * Math.max(1, folderFiles.length)}
                       </SelectItem>
                     ))}
                   </SelectContent>

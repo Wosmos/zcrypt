@@ -119,11 +119,10 @@ func (s *Server) completeShareDownload(w http.ResponseWriter, r *http.Request, l
 
 // linkChunkCommit returns the step that runs once a chunk's bytes are in hand and
 // before they are sent. Under a live ticket it counts the download on the server
-// once every chunk of the file has been served. A capped link requires a ticket
-// for every chunk; an uncapped one still serves ticketless legacy clients and
-// counts them on the last chunk. ok=false withholds the chunk because the cap is
-// reached or no ticket was sent; err reports a failure the client may retry.
-func (s *Server) linkChunkCommit(r *http.Request, linkID, fileID string, idx, count int, capped bool,
+// once every chunk of the file has been served. ok=false withholds the chunk
+// because the cap is reached or no live ticket was sent; err reports a failure
+// the client may retry.
+func (s *Server) linkChunkCommit(r *http.Request, linkID, fileID string, idx, count int,
 	complete func(nonce string) (index.DownloadCompletion, error)) func() (bool, error) {
 	nonce := ""
 	if s.shareTicketLive(r, linkID, fileID) {
@@ -132,16 +131,7 @@ func (s *Server) linkChunkCommit(r *http.Request, linkID, fileID string, idx, co
 	}
 	return func() (bool, error) {
 		if nonce == "" {
-			if capped {
-				return false, nil
-			}
-			if idx != count-1 {
-				return true, nil
-			}
-			nb := make([]byte, 16)
-			_, _ = rand.Read(nb)
-			_, err := complete(hex.EncodeToString(nb))
-			return err == nil, err
+			return false, nil
 		}
 		served, err := s.db.RecordShareTicketChunk(r.Context(), nonce, idx)
 		if err != nil {

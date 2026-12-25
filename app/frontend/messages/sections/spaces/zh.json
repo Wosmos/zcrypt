@@ -273,7 +273,6 @@
       "passwordPlaceholder": "输入共享密码",
       "linkExpiry": "链接有效期",
       "downloadLimit": "下载次数上限",
-      "unlimited": "不限",
       "expiry": {
         "never": "永不",
         "h1": "1 小时",

@@ -28,17 +28,18 @@ func TestShareLinksFollowTrash(t *testing.T) {
 	fileRoutes := []string{
 		"/api/share/" + link.Token,
 		"/api/share/" + link.Token + "/meta",
-		"/api/share/" + link.Token + "/chunks/0",
 		"/api/folder-share/" + folderLink.Token + "/files/" + fileID + "/meta",
 	}
 	for _, p := range fileRoutes {
 		requireStatus(t, ts.getShared(p, ""), http.StatusOK)
 	}
+	requireStatus(t, ts.fetchLinkChunk("/api/share/"+link.Token), http.StatusOK)
 
 	requireStatus(t, ts.DELETE("/api/files/"+fileID, owner), http.StatusOK)
 	for _, p := range fileRoutes {
 		requireStatus(t, ts.getShared(p, ""), http.StatusNotFound)
 	}
+	requireStatus(t, ts.getShared("/api/share/"+link.Token+"/chunks/0", ""), http.StatusNotFound)
 	var info struct {
 		Files []struct {
 			FileID string `json:"file_id"`
@@ -51,4 +52,5 @@ func TestShareLinksFollowTrash(t *testing.T) {
 	for _, p := range fileRoutes {
 		requireStatus(t, ts.getShared(p, ""), http.StatusOK)
 	}
+	requireStatus(t, ts.fetchLinkChunk("/api/share/"+link.Token), http.StatusOK)
 }

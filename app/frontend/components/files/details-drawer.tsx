@@ -60,9 +60,8 @@ import {
   fileIconFor,
   EXPIRY_OPTIONS,
 } from "@/lib/utils";
+import { LINK_DOWNLOAD_OPTIONS, MAX_LINK_DOWNLOADS } from "@/lib/link-limits";
 import type { FileMetadata, ShareLink } from "@/types";
-
-const DOWNLOAD_LIMIT_OPTIONS = [0, 1, 5, 10, 25, 100];
 
 interface DetailsDrawerProps {
   /** The file to inspect; `null` keeps the drawer closed. */
@@ -99,7 +98,7 @@ export function DetailsDrawer({ file, open, onOpenChange }: DetailsDrawerProps) 
   const [usePassword, setUsePassword] = useState(false);
   const [password, setPassword] = useState("");
   const [expiryHours, setExpiryHours] = useState(0);
-  const [maxDownloads, setMaxDownloads] = useState(0);
+  const [maxDownloads, setMaxDownloads] = useState(MAX_LINK_DOWNLOADS);
   const [newLink, setNewLink] = useState<string | null>(null);
   const [linkCopied, setLinkCopied] = useState(false);
   const [revokeTarget, setRevokeTarget] = useState<ShareLink | null>(null);
@@ -119,7 +118,7 @@ export function DetailsDrawer({ file, open, onOpenChange }: DetailsDrawerProps) 
     setUsePassword(false);
     setPassword("");
     setExpiryHours(0);
-    setMaxDownloads(0);
+    setMaxDownloads(MAX_LINK_DOWNLOADS);
     setNewLink(null);
     setLinkCopied(false);
   }, []);
@@ -400,9 +399,9 @@ export function DetailsDrawer({ file, open, onOpenChange }: DetailsDrawerProps) 
                         onChange={(e) => setMaxDownloads(Number(e.target.value))}
                         className="h-9 w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)]/30"
                       >
-                        {DOWNLOAD_LIMIT_OPTIONS.map((opt) => (
+                        {LINK_DOWNLOAD_OPTIONS.map((opt) => (
                           <option key={opt} value={opt}>
-                            {opt === 0 ? t("unlimited") : opt}
+                            {opt}
                           </option>
                         ))}
                       </select>

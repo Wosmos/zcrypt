@@ -157,8 +157,8 @@ export default function SharePage() {
     [token, shareKey, sharePassword, info, t],
   );
 
-  // A 401/403 bounces back to the credential form for a retry; anything else is
-  // an error panel that offers a retry.
+  // A 401 bounces back to the credential form for a retry. A 403 means the link was
+  // revoked, expired or used up. Anything else is an error panel with a retry.
   const reportDecryptError = useCallback(
     (err: unknown, fallbackMsg: string, { setPageState, setErrorMsg }: ViewerSetters) => {
       const allowance = linkAllowanceKey(err);
@@ -166,7 +166,11 @@ export default function SharePage() {
         setPageState("error");
         setErrorMsg(t(allowance));
         setRetryable(true);
-      } else if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
+      } else if (err instanceof ApiError && err.status === 403) {
+        setPageState("error");
+        setErrorMsg(t("pub.share.invalid"));
+        setRetryable(false);
+      } else if (err instanceof ApiError && err.status === 401) {
         setPageState("ready");
         setErrorMsg(t("pub.share.wrongPassword"));
         setSharePassword("");

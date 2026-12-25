@@ -175,7 +175,7 @@ func TestRelayShareDownloadCountsAgainstOwner(t *testing.T) {
 		"file_id": fileID, "wrapped_cek": "wrapped", "max_downloads": 0,
 	}, token), http.StatusOK), &share))
 	require.NotEmpty(t, share.Token)
-	requireStatus(t, ts.GET("/api/share/"+share.Token+"/chunks/0", ""), http.StatusOK)
+	requireStatus(t, ts.fetchLinkChunk("/api/share/"+share.Token), http.StatusOK)
 	assert.Equal(t, int64(128), ts.relayQuotaOf(token).RelayUsedBytes)
 }
 

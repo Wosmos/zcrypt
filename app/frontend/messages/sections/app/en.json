@@ -802,7 +802,6 @@
       "sharePassword": "Enter share password",
       "linkExpiry": "Link expiry",
       "downloadLimit": "Download limit",
-      "unlimited": "Unlimited",
       "generating": "Generating…",
       "generateLink": "Generate link",
       "cancel": "Cancel",

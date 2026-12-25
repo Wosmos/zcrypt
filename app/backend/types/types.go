@@ -510,6 +510,7 @@ type PlanConfig struct {
 	MaxFileBytes         int64         `json:"max_file_bytes"`
 	MaxConcurrentUploads int           `json:"max_concurrent_uploads"`
 	MaxSpaceBatchFiles   int           `json:"max_space_batch_files"`
+	MaxLinkDownloads     int           `json:"max_link_downloads,omitempty"` // 0 = DefaultMaxLinkDownloads
 	StorageDisplay       string        `json:"storage_display"`
 	MaxFileDisplay       string        `json:"max_file_display"`
 	ConcurrentDisplay    string        `json:"concurrent_display"`
@@ -520,27 +521,6 @@ type PlanConfig struct {
 	SocialProof          *string       `json:"social_proof"`
 	SortOrder            int           `json:"sort_order"`
 	AllowsBYOB           bool          `json:"allows_byob"`
-}
-
-// DefaultMaxSpaceBatchFiles is the per-request Space batch size assumed when a
-// stored plan predates the max_space_batch_files field.
-const DefaultMaxSpaceBatchFiles = 200
-
-// UnmarshalJSON defaults MaxSpaceBatchFiles for stored plan configs that were
-// saved before the field existed (0 is a real value meaning unlimited).
-func (p *PlanConfig) UnmarshalJSON(data []byte) error {
-	type alias PlanConfig
-	a := alias{MaxSpaceBatchFiles: DefaultMaxSpaceBatchFiles}
-	if err := json.Unmarshal(data, &a); err != nil {
-		return err
-	}
-	*p = PlanConfig(a)
-	return nil
-}
-
-// PlanConfigs wraps all plan configurations.
-type PlanConfigs struct {
-	Plans []PlanConfig `json:"plans"`
 }
 
 // ShareLink represents a shareable link for a file.

@@ -273,7 +273,6 @@
       "passwordPlaceholder": "Saisissez le mot de passe du partage",
       "linkExpiry": "Expiration du lien",
       "downloadLimit": "Limite de téléchargements",
-      "unlimited": "Illimité",
       "expiry": {
         "never": "Jamais",
         "h1": "1 heure",

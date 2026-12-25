@@ -1622,7 +1622,7 @@ func (db *DB) CreateShare(ctx context.Context, s *types.ShareLink) error {
 func (db *DB) GetShareByToken(ctx context.Context, token string) (*types.ShareLink, error) {
 	s := &types.ShareLink{}
 	err := db.pool.QueryRow(ctx,
-		`SELECT id, file_id, user_id, token, password_hash, wrapped_cek, enc_name, expires_at, max_downloads, download_count, revoked, created_at
+		`SELECT id, file_id, user_id, token, password_hash, wrapped_cek, enc_name, expires_at, `+shareCapSQL+`, download_count, revoked, created_at
 		 FROM shares WHERE token = $1`, token,
 	).Scan(&s.ID, &s.FileID, &s.UserID, &s.Token, &s.PasswordHash, &s.WrappedCEK, &s.EncName, &s.ExpiresAt, &s.MaxDownloads, &s.DownloadCount, &s.Revoked, &s.CreatedAt)
 	if err != nil {
@@ -1634,7 +1634,7 @@ func (db *DB) GetShareByToken(ctx context.Context, token string) (*types.ShareLi
 
 // ListSharesByUser returns all shares for a user, optionally filtered by file.
 func (db *DB) ListSharesByUser(ctx context.Context, userID, fileID string) ([]types.ShareLink, error) {
-	query := `SELECT id, file_id, user_id, token, password_hash, expires_at, max_downloads, download_count, revoked, created_at
+	query := `SELECT id, file_id, user_id, token, password_hash, expires_at, ` + shareCapSQL + `, download_count, revoked, created_at
 	          FROM shares WHERE user_id = $1`
 	args := []interface{}{userID}
 
@@ -1680,5 +1680,5 @@ func (db *DB) RevokeShare(ctx context.Context, userID, shareID string) error {
 // keyed by the ticket nonce so retries count once. It reports whether the
 // download was counted; the increment is skipped once the cap is already met.
 func (db *DB) CompleteShareDownload(ctx context.Context, shareID, nonce string) (DownloadCompletion, error) {
-	return db.completeDownload(ctx, "shares", shareID, nonce)
+	return db.completeDownload(ctx, "shares", shareCapSQL, shareID, nonce)
 }

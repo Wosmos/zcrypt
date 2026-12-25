@@ -75,7 +75,7 @@ func (s *Server) HandleCreateShare(w http.ResponseWriter, r *http.Request) {
 		Token:        token,
 		WrappedCEK:   req.WrappedCEK,
 		EncName:      req.Name,
-		MaxDownloads: req.MaxDownloads,
+		MaxDownloads: s.linkDownloadCap(ctx, userID, req.MaxDownloads, 1),
 	}
 
 	// Optional password
@@ -190,7 +190,7 @@ func (s *Server) HandleGetShareInfo(w http.ResponseWriter, r *http.Request) {
 	}
 
 	reason, valid := validateShare(share)
-	if valid && s.linkViewNotice.allow(share.ID) {
+	if valid && s.linkLimits.notice.allow(share.ID) {
 		s.notifyUser(share.UserID, userEvent{Type: "linkViewed", URL: "/tools"})
 	}
 
@@ -339,7 +339,7 @@ func (s *Server) HandleGetShareChunk(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	commit := s.linkChunkCommit(r, share.ID, "", chunkIndex, file.ChunkCount, share.MaxDownloads > 0, func(nonce string) (index.DownloadCompletion, error) {
+	commit := s.linkChunkCommit(r, share.ID, "", chunkIndex, file.ChunkCount, func(nonce string) (index.DownloadCompletion, error) {
 		return s.db.CompleteShareDownload(ctx, share.ID, nonce)
 	})
 	s.serveLinkChunk(w, r, share.UserID, chunk, "shares", commit)

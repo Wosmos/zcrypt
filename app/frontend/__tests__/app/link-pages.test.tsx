@@ -160,6 +160,23 @@ describe("share page", () => {
     await waitFor(() => expect(writable.abort).toHaveBeenCalled());
     expect(writable.close).not.toHaveBeenCalled();
   });
+
+  it("says the link is no longer valid when its download limit runs out", async () => {
+    api.getShareInfo.mockResolvedValue(info(10));
+    api.getShareFileMeta.mockRejectedValue(new ApiError("this link is no longer available", 403));
+    render(<SharePage />);
+    fireEvent.click(await screen.findByRole("button", { name: /Download/ }));
+    expect(await screen.findByText("This share link is no longer valid")).toBeInTheDocument();
+    expect(screen.queryByText("Incorrect share password.")).toBeNull();
+  });
+
+  it("asks for the password again when it was wrong", async () => {
+    api.getShareInfo.mockResolvedValue(info(10));
+    api.getShareFileMeta.mockRejectedValue(new ApiError("password required", 401));
+    render(<SharePage />);
+    fireEvent.click(await screen.findByRole("button", { name: /Download/ }));
+    expect(await screen.findByText("Incorrect share password.")).toBeInTheDocument();
+  });
 });
 
 describe("share page key check", () => {

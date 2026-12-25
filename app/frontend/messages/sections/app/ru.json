@@ -802,7 +802,6 @@
       "sharePassword": "Введите пароль для ссылки",
       "linkExpiry": "Срок действия ссылки",
       "downloadLimit": "Лимит скачиваний",
-      "unlimited": "Без ограничений",
       "generating": "Создание…",
       "generateLink": "Создать ссылку",
       "cancel": "Отмена",

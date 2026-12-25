@@ -92,7 +92,7 @@ type Server struct {
 	pushHTTP         *http.Client
 	pushSink         func(userID string, msg pushMessage)
 	filesAdded       *filesAddedBatcher
-	linkViewNotice   *rateLimiter
+	linkLimits       linkLimiters
 	keyLookupLimiter *rateLimiter
 	inviteLimiter    *rateLimiter
 	// 2FA code limiters: per-IP caps code-spraying across accounts; per-user
@@ -234,7 +234,7 @@ func NewServer(db *index.DB, cfg *config.Config, progress *pipeline.ProgressEmit
 		pushHostOK:            isPushServiceEndpoint,
 		pushHTTP:              newPushHTTPClient(),
 		filesAdded:            newFilesAddedBatcher(filesAddedWindow),
-		linkViewNotice:        newRateLimiter(1, 10*time.Minute),
+		linkLimits:            newLinkLimiters(),
 		keyLookupLimiter:      newRateLimiter(keyLookupLimit, keyLookupWindow),
 		inviteLimiter:         newRateLimiter(inviteLimit, inviteWindow),
 		twoFAIPLimiter:        newRateLimiter(10, 5*time.Minute),
@@ -947,8 +947,8 @@ func (s *Server) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/downloads/stats", s.ShareRateLimitMiddleware(s.HandleDownloadStats))
 
 	// Public share access (no auth, rate-limited)
-	mux.HandleFunc("GET /api/share/{token}", s.ShareRateLimitMiddleware(s.HandleGetShareInfo))
-	mux.HandleFunc("GET /api/share/{token}/meta", s.ShareRateLimitMiddleware(s.HandleGetShareFileMeta))
+	mux.HandleFunc("GET /api/share/{token}", s.LinkFloodMiddleware(s.HandleGetShareInfo))
+	mux.HandleFunc("GET /api/share/{token}/meta", s.LinkFloodMiddleware(s.HandleGetShareFileMeta))
 	mux.HandleFunc("GET /api/share/{token}/chunks/{idx}", s.ShareChunkRateLimitMiddleware(idleStream(s.HandleGetShareChunk)))
 	mux.HandleFunc("POST /api/share/{token}/complete", maxJSON(s.ShareRateLimitMiddleware(s.HandleCompleteShareDownload)))
 
@@ -957,8 +957,8 @@ func (s *Server) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/folder-shares", maxJSON(s.AuthMiddleware(s.HandleCreateFolderShare)))
 	mux.HandleFunc("GET /api/folder-shares", s.AuthMiddleware(s.HandleListFolderShares))
 	mux.HandleFunc("DELETE /api/folder-shares/{id}", maxJSON(s.AuthMiddleware(uuidPathParams(s.HandleRevokeFolderShare, "id"))))
-	mux.HandleFunc("GET /api/folder-share/{token}", s.ShareRateLimitMiddleware(s.HandleGetFolderShareInfo))
-	mux.HandleFunc("GET /api/folder-share/{token}/files/{fid}/meta", s.ShareRateLimitMiddleware(s.HandleGetFolderShareFileMeta))
+	mux.HandleFunc("GET /api/folder-share/{token}", s.LinkFloodMiddleware(s.HandleGetFolderShareInfo))
+	mux.HandleFunc("GET /api/folder-share/{token}/files/{fid}/meta", s.LinkFloodMiddleware(s.HandleGetFolderShareFileMeta))
 	mux.HandleFunc("GET /api/folder-share/{token}/files/{fid}/chunks/{idx}", s.ShareChunkRateLimitMiddleware(idleStream(s.HandleGetFolderShareChunk)))
 	mux.HandleFunc("POST /api/folder-share/{token}/files/{fid}/complete", maxJSON(s.ShareRateLimitMiddleware(s.HandleCompleteFolderShareDownload)))
 

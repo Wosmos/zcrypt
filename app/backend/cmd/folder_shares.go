@@ -68,7 +68,7 @@ func (s *Server) HandleCreateFolderShare(w http.ResponseWriter, r *http.Request)
 		UserID:       userID,
 		Name:         req.Name,
 		Token:        token,
-		MaxDownloads: req.MaxDownloads,
+		MaxDownloads: s.linkDownloadCap(ctx, userID, req.MaxDownloads, len(req.Files)),
 	}
 	if req.FolderID != "" {
 		share.FolderID = &req.FolderID
@@ -302,7 +302,7 @@ func (s *Server) HandleGetFolderShareChunk(w http.ResponseWriter, r *http.Reques
 		http.Error(w, `{"error":"chunk not found"}`, http.StatusNotFound)
 		return
 	}
-	commit := s.linkChunkCommit(r, share.ID, fileID, chunkIndex, file.ChunkCount, share.MaxDownloads > 0, func(nonce string) (index.DownloadCompletion, error) {
+	commit := s.linkChunkCommit(r, share.ID, fileID, chunkIndex, file.ChunkCount, func(nonce string) (index.DownloadCompletion, error) {
 		return s.db.CompleteFolderShareDownload(ctx, share.ID, nonce)
 	})
 	s.serveLinkChunk(w, r, share.UserID, chunk, "folder-shares", commit)

@@ -39,6 +39,13 @@ func (ts *testServer) linkTicket(metaPath string) string {
 	return meta.Ticket
 }
 
+// fetchLinkChunk downloads chunk 0 the way the link page does: a fresh ticket
+// from meta, then the chunk.
+func (ts *testServer) fetchLinkChunk(base string) *http.Response {
+	ts.t.Helper()
+	return ts.publicDo("GET", base+"/chunks/0", ts.linkTicket(base+"/meta"), nil)
+}
+
 func (ts *testServer) completeLink(path, ticket string) *http.Response {
 	payload, _ := json.Marshal(map[string]string{"ticket": ticket})
 	return ts.publicDo("POST", path, "", payload)
@@ -320,31 +327,91 @@ func TestFolderShareCapIsEnforcedWithoutClientCompletion(t *testing.T) {
 	assert.Equal(t, http.StatusForbidden, ts.getShared(base+"/meta", "").StatusCode)
 }
 
-func TestShareTicketRequiredOnlyForCappedLinks(t *testing.T) {
+func TestEveryPublicLinkHasADownloadCap(t *testing.T) {
 	ts := setupTestServer(t)
-	email := "share-ticketless-" + newTestPassword()[3:11] + "@example.com"
+	email := "share-default-cap-" + newTestPassword()[3:11] + "@example.com"
 	owner := ts.registerAndLogin(email, newTestPassword())
 	ts.enableMockStorage(email)
-	fileID := ts.uploadReadyFile(owner, "ticketless.bin", 40)
+	f1 := ts.uploadReadyFile(owner, "a.bin", 40)
+	f2 := ts.uploadReadyFile(owner, "b.bin", 40)
 
-	link := func(maxDownloads int) string {
-		resp := requireStatus(t, ts.POST("/api/shares", map[string]interface{}{
-			"file_id": fileID, "wrapped_cek": b64("cek"), "max_downloads": maxDownloads,
-		}, owner), http.StatusOK)
+	create := func(path string, body map[string]interface{}) string {
 		var created struct{ Token string }
-		require.NoError(t, json.Unmarshal(resp, &created))
-		return "/api/share/" + created.Token
+		require.NoError(t, json.Unmarshal(requireStatus(t, ts.POST(path, body, owner), http.StatusOK), &created))
+		return created.Token
+	}
+	fileLink := func(maxDownloads int) string {
+		return create("/api/shares", map[string]interface{}{
+			"file_id": f1, "wrapped_cek": b64("cek"), "max_downloads": maxDownloads,
+		})
+	}
+	folderLink := func(maxDownloads int) string {
+		body := createFolderShareBody("Capped", []string{f1, f2})
+		body["max_downloads"] = maxDownloads
+		return create("/api/folder-shares", body)
+	}
+	storedCap := func(table, token string) (n int) {
+		require.NoError(t, ts.db.Pool().QueryRow(t.Context(),
+			`SELECT max_downloads FROM `+table+` WHERE token = $1`, token).Scan(&n))
+		return n
+	}
+	// legacy turns a link into one created before caps were mandatory.
+	legacy := func(table, token string, count int) {
+		_, err := ts.db.Pool().Exec(t.Context(),
+			`UPDATE `+table+` SET max_downloads = 0, download_count = $2 WHERE token = $1`, token, count)
+		require.NoError(t, err)
+	}
+	fetchOnce := func(base string) int {
+		c := ts.fetchLinkChunk(base)
+		defer c.Body.Close()
+		return c.StatusCode
 	}
 
-	t.Run("a capped link withholds chunks from a client without a ticket", func(t *testing.T) {
-		c := ts.publicDo("GET", link(1)+"/chunks/0", "", nil)
-		assert.Equal(t, http.StatusForbidden, c.StatusCode)
-		c.Body.Close()
+	t.Run("a file link's cap is the default, or lower if asked", func(t *testing.T) {
+		assert.Equal(t, 20, storedCap("shares", fileLink(0)))
+		assert.Equal(t, 20, storedCap("shares", fileLink(500)))
+		assert.Equal(t, 5, storedCap("shares", fileLink(5)))
 	})
 
-	t.Run("an uncapped link still serves ticketless legacy clients", func(t *testing.T) {
-		c := ts.publicDo("GET", link(0)+"/chunks/0", "", nil)
-		assert.Equal(t, http.StatusOK, c.StatusCode)
+	t.Run("a folder link's cap grows with its file count", func(t *testing.T) {
+		assert.Equal(t, 40, storedCap("folder_shares", folderLink(0)))
+		assert.Equal(t, 40, storedCap("folder_shares", folderLink(500)))
+	})
+
+	t.Run("an old unlimited file link stops after the default cap", func(t *testing.T) {
+		token := fileLink(0)
+		legacy("shares", token, 19)
+		base := "/api/share/" + token
+		assert.Equal(t, http.StatusOK, fetchOnce(base), "download 20")
+		assert.Equal(t, http.StatusForbidden, ts.getShared(base+"/meta", "").StatusCode, "download 21")
+	})
+
+	t.Run("an old unlimited folder link stops after the default cap per file", func(t *testing.T) {
+		token := folderLink(0)
+		legacy("folder_shares", token, 39)
+		base := "/api/folder-share/" + token + "/files/" + f1
+		assert.Equal(t, http.StatusOK, fetchOnce(base), "download 40")
+		assert.Equal(t, http.StatusForbidden, ts.getShared(base+"/meta", "").StatusCode, "download 41")
+	})
+
+	t.Run("the owner sees the cap on an old unlimited link", func(t *testing.T) {
+		token := folderLink(0)
+		legacy("folder_shares", token, 3)
+		var links []struct {
+			Token        string `json:"token"`
+			MaxDownloads int    `json:"max_downloads"`
+		}
+		require.NoError(t, json.Unmarshal(requireStatus(t, ts.GET("/api/folder-shares", owner), http.StatusOK), &links))
+		got := map[string]int{}
+		for _, l := range links {
+			got[l.Token] = l.MaxDownloads
+		}
+		assert.Equal(t, 40, got[token])
+	})
+
+	t.Run("chunks are withheld from a client without a ticket", func(t *testing.T) {
+		c := ts.publicDo("GET", "/api/share/"+fileLink(0)+"/chunks/0", "", nil)
+		assert.Equal(t, http.StatusForbidden, c.StatusCode)
 		c.Body.Close()
 	})
 }
